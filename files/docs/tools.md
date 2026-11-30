@@ -221,13 +221,50 @@ is an error. Python code can use it as a library: `Machine`,
 
 ### `tools/check_iss.py`
 
-Runs the golden model on every course program that has expected files and compares. It exits 1
-on any difference. The stress programs are left out, since their expected files come from the
-model. Programs that take exceptions (`level8`, `benchmarks/05_svcLoop`) are reported as SKIP, with the
-reason: the model raises `Unmodeled` (a subclass of `Unpredictable`) at an SVC, a UDF other than
-`#0`, BKPT, CPS, a 32-bit MRS/MSR, an IT, an undefined misc-control op, an unaligned access, an
-unmapped device access (a bus error) or a BX/BLX/POP to an even address. Since week 8 it reports
-40 agreeing, 0 differing, 9 skipped (still so with week 9's MULS, hints and barriers).
+Runs the golden model on every program that has a `.pcs`, compares it with its `.pcs`,
+`.after.dmem` and `.bus`, and exits 1 on any difference. Programs with only a `.results.dmem`
+aren't run: `c/`, `interrupts/`, `benchmarks/02`–`04`, and `custom/` but `01`–`08` and
+`21_mulStalls`. Programs that take exceptions (`level8`, `benchmarks/05_svcLoop`) are reported
+as SKIP, with the reason: the model raises `Unmodeled` (a subclass of `Unpredictable`) at an SVC,
+a UDF other than `#0`, BKPT, CPS, a 32-bit MRS/MSR, an IT, an undefined misc-control op, an
+unaligned access, an unmapped device access (a bus error) or a BX/BLX/POP to an even address.
+Any other error in the model is a FAIL line, and the rest of the report still prints. Finding no
+programs at all (say, a path the glob can't read) is a FAIL too.
+
+Expected files made by the model can't check it, so those programs never count as agreeing:
+- **The stress programs** are skipped. `gen_stress.py --check`, step 3 of `just test-all`, keeps
+  them up to date, not this.
+- **`FROM_MODEL` in `tools/custom_expected.py`** (`custom/21_mulStalls`) is rerun through
+  `custom_expected.run_model()`, only to check that its `.pcs` and `.results.dmem` still match
+  the model's output on its `.imem`.
+  - **What it catches:** a `.s` edited and reassembled (`just assemble`) without rerunning
+    `custom_expected.py`. A `.s` edited but not reassembled leaves the `.imem` and the expected
+    files stale together, so the check can't see it.
+  - **What the FAIL advises:** a mismatch can also mean the model changed. So the FAIL suggests
+    rerunning `custom_expected.py` only when the model passes everything else here. Otherwise it
+    says to fix the model first, since rerunning would copy the bug into the expected files.
+    Even when it suggests a rerun, it notes one exception: `21_mulStalls` is the only program
+    here that reads COUNT, so a change to the model's counter shows only there. Check
+    `git diff tools/thumb_iss.py` first.
+  - **The list is enforced:** `run_model()` refuses a program that isn't in it. A name there
+    with no program, or no `.imem`, `.pcs` or `.results.dmem`, is a FAIL, and so is a
+    `.results.dmem` with no bytes in it.
+
+It reports 40 agreeing, 0 differing, 9 skipped, and 1 of 1 `FROM_MODEL` programs matching.
+
+None of the programs it compares runs a MULS. The ones that do are made by the model (stress
+`46`–`48`, `21_mulStalls`), or have only a `.results.dmem` (`14_mulBasics`, `15_mulHazards`,
+`20_mulC`). So MULS gets its own check: `MULS_CASES` has 10 products, worked out by hand, with
+their N and Z and the C and V they must keep. These include zero, results that wrap past 2^32,
+bit 31, a negative operand and signed overflow. Each runs twice:
+- a product of two different values, as `MULS r2, r5, r2` both ways round;
+- a square, as `MULS r2, r5, r2` and as `MULS r3, r3, r3`.
+
+That's 20 runs. N and Z start as the opposite of the expected values, so a MULS that fails to
+set or to clear either one shows. C and V must be kept, and Rn must be left alone. The
+instruction is hand-encoded, so neither the model's arithmetic nor `thumb_asm` checks itself. A
+MULS bug in the model fails here before `custom_expected.py` can copy it into `21_mulStalls`'s
+expected files. If the model raises an exception on a case, that's a FAIL line.
 
 ### `tools/thumb_asm.py`: a small assembler
 

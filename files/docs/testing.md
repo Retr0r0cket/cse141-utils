@@ -5,10 +5,14 @@ system; the AHB-Lite suite runs them again with wait states, under a bus protoco
 programs are compared against a golden model; unit testbenches check single parts exhaustively
 or against a model; and `just test-all` runs everything with one summary.
 
-The golden model is the backbone. Every expected output we make ourselves comes from
-`tools/thumb_iss.py`, written from the ARM architecture's rules rather than from our RTL, so a
-test built on it doesn't share the core's mistakes. The model is itself checked against every
-course program with expected files.
+The golden model is the backbone: `tools/thumb_iss.py`, written from the ARM architecture's
+rules rather than from our RTL, so a test built on it doesn't share the core's mistakes. The
+expected outputs of the stress programs and of `custom/21_mulStalls` come from it. The rest of
+our own are worked out by hand: the exception, interrupt and MUL programs, in
+`tools/custom_expected.py` or in their headers. The exception is `custom/01`–`08`, which predate
+the model (week 4). The model is itself checked (`tools/check_iss.py`) against every program with a
+`.pcs` whose expected files it didn't make, and MULS against hand-computed cases. Programs with
+only a `.results.dmem` aren't part of that check.
 
 ## `just test-all`
 
@@ -19,7 +23,7 @@ It exits 1 if anything fails.
 | # | Step | What it checks |
 |---|---|---|
 | 1 | lint | `just lint cpu_core` (Verilator `-Wall`) |
-| 2 | golden model | `tools/check_iss.py`: the ISS agrees with every course program's `.pcs`, `.after.dmem` and `.bus` |
+| 2 | golden model | `tools/check_iss.py`: the ISS agrees with the `.pcs`, `.after.dmem` and `.bus` of every program with a `.pcs` whose expected files it didn't make; `custom/21_mulStalls`'s files (made by the ISS) still match its output; and it gets 10 hand-computed MULS products right (20 runs). The stress programs are skipped (step 3 checks them) |
 | 3 | stress up to date | `tools/gen_stress.py --check`: `test_programs/stress/` is exactly what the generator makes |
 | 4 | unit tests | `alu_tb`, `fetch_tb`, `decode_tb`, `peripherals_tb` (below); each prints `PASSED` |
 | 5 | test programs (RTL) | `just test-programs`: every program passes, and the public total is within budget |

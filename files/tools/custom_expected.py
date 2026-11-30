@@ -25,12 +25,39 @@ import thumb_iss  # noqa: E402
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REBUILD = '(Addresses from the ELF\'s symbols: tools/custom_expected.py rebuilds this file.)'
 
+# The programs whose expected files (.pcs, .results.dmem) come from the golden model itself,
+# through run_model(). tools/check_iss.py doesn't count them as agreeing with the model (that
+# would check the model against its own output); it only checks that their files are up to date
+# with their .imem. run_model() refuses any program not listed here.
+FROM_MODEL = {
+    'custom/21_mulStalls': '.pcs and .results.dmem come from the golden model (custom_expected.py)',
+}
+
+
+def program_base(prog):
+    """'custom/21_mulStalls' -> <repo>/test_programs/custom/21_mulStalls/mulStalls"""
+    return os.path.join(ROOT, 'test_programs', prog, re.sub(r'^\d+_', '', os.path.basename(prog)))
+
+
+def run_model(prog):
+    """The golden model on a FROM_MODEL program's .imem, with COUNT always read as 0: no
+    FROM_MODEL program's PCs, nor the words its .results.dmem checks, depend on COUNT.
+    -> the Machine, halted. A program not in FROM_MODEL is refused, so none can take its
+    expected files from the model without tools/check_iss.py knowing."""
+    if prog not in FROM_MODEL:
+        raise ValueError(f'{prog}: not in FROM_MODEL (custom_expected.py): add it there before '
+                         'making its expected files with the model')
+    m = thumb_iss.load_program(program_base(prog))
+    m.counter = lambda machine: 0
+    m.run()
+    return m
+
 
 class Program:
     def __init__(self, prog):
         self.prog = prog
         self.name = re.sub(r'^\d+_', '', os.path.basename(prog))
-        self.base = os.path.join(ROOT, 'test_programs', prog, self.name)
+        self.base = program_base(prog)
         asm = subprocess.run(['just', 'assemble', prog], cwd=ROOT, capture_output=True, text=True)
         if asm.returncode:
             sys.exit(f'just assemble {prog} failed:\n{asm.stdout}{asm.stderr}')
@@ -127,9 +154,7 @@ M32 = 0xFFFF_FFFF
 def mul_stalls(p):
     """The golden model runs it, with COUNT always 0, so every case's (cycles - expected) is
     nonzero and LED 0 is written with 0: but the PCs and the products don't depend on COUNT."""
-    m = thumb_iss.load_program(p.base)
-    m.counter = lambda machine: 0
-    m.run()
+    m = run_model(p.prog)
     sram = lambda off: sum(m.sram[off + b] << (8 * b) for b in range(4))
     cases = sum(1 for k in p.syms if re.fullmatch(r'CYC\d+', k))
     words = {8 * i: sram(8 * i) for i in range(cases)}

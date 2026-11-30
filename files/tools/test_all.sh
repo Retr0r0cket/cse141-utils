@@ -4,7 +4,10 @@
 #   tools/test_all.sh [--quick] [--fuzz N] [--netlist-fuzz N] [--seed S]
 #
 #   1. lint                     verilator -Wall over the core
-#   2. golden model             tools/thumb_iss.py against the course's own expected files
+#   2. golden model             tools/check_iss.py: tools/thumb_iss.py against every program
+#                               with a .pcs whose expected files it didn't make; custom/
+#                               21_mulStalls's (made by it) still match; 10 hand-computed
+#                               MULS products (20 runs)
 #   3. stress up to date        test_programs/stress/ is what tools/gen_stress.py makes
 #   4. unit tests               every testbench/*_tb.sv but program_tb and ahb_lite_tb, e.g.
 #                               alu_tb.sv (the ALU against ARM's definitions), fetch_tb.sv,
