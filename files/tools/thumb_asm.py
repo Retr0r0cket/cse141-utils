@@ -7,12 +7,44 @@ instruction in scope, and helpers to build constants and capture the flags.
     text = a.imem(['a comment for the header'])
 
 Branch offsets are resolved at the end (B<cond> +-256 bytes, B +-2 KiB, BL +-4 MiB).
+
+Week 9: muls(rdm, rn); the hints nop(), yield_() (`yield` is Python's), wfe(), wfi(), sev()
+and hint(k) for any bfk0; dmb(), dsb(), isb() with an option (default 0xF, SY); and raw
+encodings, hword(value) and inst32(first, second), for what has no method (IT, the undefined
+miscellaneous-control ops).
 """
 
 COND = {'eq': 0, 'ne': 1, 'cs': 2, 'cc': 3, 'mi': 4, 'pl': 5, 'vs': 6, 'vc': 7,
         'hi': 8, 'ls': 9, 'ge': 10, 'lt': 11, 'gt': 12, 'le': 13}
 DP = {'ands': 0, 'eors': 1, 'lsls': 2, 'lsrs': 3, 'asrs': 4, 'adcs': 5, 'sbcs': 6, 'rors': 7,
-      'tst': 8, 'rsbs': 9, 'cmp': 10, 'cmn': 11, 'orrs': 12, 'bics': 14, 'mvns': 15}
+      'tst': 8, 'rsbs': 9, 'cmp': 10, 'cmn': 11, 'orrs': 12, 'muls': 13, 'bics': 14, 'mvns': 15}
+# The hints, bfX0 (A5.2.5): X = 5 to 15 are unallocated, and execute as NOPs
+HINTS = {'nop': 0, 'yield': 1, 'wfe': 2, 'wfi': 3, 'sev': 4}
+# DMB, DSB and ISB's option names (A6.7.21): only SY (0b1111) is defined; every other value
+# also executes as SY on ARMv6-M
+BARRIER_OP = {'dsb': 0b0100, 'dmb': 0b0101, 'isb': 0b0110}
+
+# Week 8: Code starts with the vector table (SP at reset, then 18 handlers: 15 system
+# exceptions and IRQ0-2). Every vector but reset points at FAULT_STUB, a halt, so a core that
+# takes an exception the program didn't expect stops at once (and fails its .pcs) instead of
+# running wild. The program itself starts at CODE_BASE.
+SP_RESET = 0x2000_0400
+VECTORS = 19
+FAULT_STUB = 4 * VECTORS            # 0x4c: udf #0
+CODE_BASE = FAULT_STUB + 4          # 0x50: reset (after the stub and a nop to align)
+
+
+def vector_table_lines():
+    """The .imem lines for the vector table and fault stub, from address 0."""
+    words = [SP_RESET, CODE_BASE | 1] + [FAULT_STUB | 1] * (VECTORS - 2)
+    names = ['SP at reset', 'Reset'] + [f'vector {i}' for i in range(2, VECTORS)]
+    lines = ['@00000000']
+    for w, name in zip(words, names):
+        lines.append(f'{w & 0xFF:02X} {w >> 8 & 0xFF:02X} {w >> 16 & 0xFF:02X} {w >> 24:02X}  // .word 0x{w:08x}  ({name})')
+    lines.append(f'00 DE        // {FAULT_STUB:04x}: udf    #0   (every unexpected exception lands here)')
+    lines.append(f'00 BF        // {FAULT_STUB + 2:04x}: nop    (align)')
+    return lines
+
 
 # The registers flag capture uses: 8, 4, 2, 1, 0 (set by Asm.prologue)
 FLAG_N, FLAG_Z, FLAG_C, FLAG_V, ZERO = 8, 9, 10, 11, 12
@@ -51,7 +83,7 @@ class Asm:
         self.items.append(('ldrl', rt, pool_label))
 
     def _layout(self):
-        addr, labels = 0, {}
+        addr, labels = CODE_BASE, {}
         for it in self.items:
             if it[0] == 'label':
                 labels[it[1]] = addr
@@ -69,7 +101,7 @@ class Asm:
     def resolve(self):
         """-> [(address, halfword, text)] (address None for a label line)."""
         labels = self._layout()
-        out, addr = [], 0
+        out, addr = [], CODE_BASE
         for it in self.items:
             kind = it[0]
             if kind == 'label':
@@ -117,10 +149,10 @@ class Asm:
         return out
 
     def size(self):
-        return sum(1 for a, _, _ in self.resolve() if a is not None) * 2
+        return CODE_BASE + sum(1 for a, _, _ in self.resolve() if a is not None) * 2
 
     def imem(self, header):
-        lines = [f'// {line}' for line in header] + ['@00000000']
+        lines = [f'// {line}' for line in header] + vector_table_lines()
         for addr, value, text in self.resolve():
             if addr is None:
                 lines.append(f'// {text}')
@@ -217,7 +249,41 @@ class Asm:
         op = {'rev': 0, 'rev16': 1, 'revsh': 3}[name]
         self.h(0xBA00 | op << 6 | rm << 3 | rd, f'{name:6} r{rd}, r{rm}')
 
-    def nop(self):  self.h(0xBF00, 'nop')
+    def muls(self, rdm, rn):
+        """MULS Rdm, Rn, Rdm: Rdm = (Rn * Rdm)[31:0], N and Z set, C and V kept."""
+        self.h(0x4340 | rn << 3 | rdm, f'muls   r{rdm}, r{rn}, r{rdm}')
+
+    def hint(self, k):
+        """The hint bfk0: NOP, YIELD, WFE, WFI, SEV (0-4), or an unallocated one (5-15)."""
+        assert 0 <= k < 16, k
+        name = {v: n for n, v in HINTS.items()}.get(k)
+        self.h(0xBF00 | k << 4, name if name else f'.hword 0x{0xBF00 | k << 4:04x}  @ hint #{k} (unallocated: a NOP)')
+
+    def nop(self):    self.hint(0)
+    def yield_(self): self.hint(1)
+    def wfe(self):    self.hint(2)
+    def wfi(self):    self.hint(3)
+    def sev(self):    self.hint(4)
+
+    def barrier(self, name, option=0xF):
+        """DMB, DSB or ISB (f3bf 8fNx), with option x (0xF is SY)."""
+        assert 0 <= option < 16, option
+        opt = 'sy' if option == 0xF else f'#{option}'
+        self.inst32(0xF3BF, 0x8F00 | BARRIER_OP[name] << 4 | option, f'{name:6} {opt}')
+
+    def dmb(self, option=0xF): self.barrier('dmb', option)
+    def dsb(self, option=0xF): self.barrier('dsb', option)
+    def isb(self, option=0xF): self.barrier('isb', option)
+
+    def hword(self, value, text=None):
+        """A raw halfword (an encoding with no method of its own, such as IT)."""
+        self.h(value, text or f'.hword 0x{value:04x}')
+
+    def inst32(self, first, second, text=None):
+        """A raw 32-bit instruction, first halfword first (as .inst.w writes it)."""
+        self.h(first, text or f'.inst.w 0x{first:04x}{second:04x}')
+        self.h(second, '')
+
     def halt(self): self.h(0xDE00, 'udf    #0          @ halt')
     def trap(self):
         # UDF #1, not #0 (the halt): the core doesn't halt on it, and the golden model

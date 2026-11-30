@@ -1,8 +1,29 @@
-// Prefetch stress to the end of Code: 512 instructions fill the whole 1 KiB,
-// with a store on every other instruction, and the halt is the very last
-// halfword, so fetch runs ahead past the end of Code (reads there return X).
-
+// Prefetch stress to the end of Code: the vector table, then 472 instructions
+// fill the whole 1 KiB, with a store on every other instruction, and the halt
+// is the very last halfword, so fetch runs ahead past the end of Code (reads
+// there return X). The program starts at 0x50 (tools/thumb_asm.py's layout).
 @00000000
+00 04 00 20  // .word 0x20000400  (SP at reset)
+51 00 00 00  // .word 0x00000051  (Reset)
+4D 00 00 00  // .word 0x0000004d  (vector 2)
+4D 00 00 00  // .word 0x0000004d  (vector 3)
+4D 00 00 00  // .word 0x0000004d  (vector 4)
+4D 00 00 00  // .word 0x0000004d  (vector 5)
+4D 00 00 00  // .word 0x0000004d  (vector 6)
+4D 00 00 00  // .word 0x0000004d  (vector 7)
+4D 00 00 00  // .word 0x0000004d  (vector 8)
+4D 00 00 00  // .word 0x0000004d  (vector 9)
+4D 00 00 00  // .word 0x0000004d  (vector 10)
+4D 00 00 00  // .word 0x0000004d  (vector 11)
+4D 00 00 00  // .word 0x0000004d  (vector 12)
+4D 00 00 00  // .word 0x0000004d  (vector 13)
+4D 00 00 00  // .word 0x0000004d  (vector 14)
+4D 00 00 00  // .word 0x0000004d  (vector 15)
+4D 00 00 00  // .word 0x0000004d  (vector 16)
+4D 00 00 00  // .word 0x0000004d  (vector 17)
+4D 00 00 00  // .word 0x0000004d  (vector 18)
+00 DE        // 004c: udf    #0   (every unexpected exception lands here)
+00 BF        // 004e: nop    (align)
 01 20        // movs  r0, #1
 2A 21        // movs  r1, #42
 00 BF        // nop
@@ -474,44 +495,4 @@ E4 22        // movs  r2, #228
 E5 22        // movs  r2, #229
 81 61        // str   r1, [r0, #24]
 E6 22        // movs  r2, #230
-C1 61        // str   r1, [r0, #28]
-E7 22        // movs  r2, #231
-01 62        // str   r1, [r0, #32]
-E8 22        // movs  r2, #232
-41 62        // str   r1, [r0, #36]
-E9 22        // movs  r2, #233
-81 62        // str   r1, [r0, #40]
-EA 22        // movs  r2, #234
-C1 62        // str   r1, [r0, #44]
-EB 22        // movs  r2, #235
-01 63        // str   r1, [r0, #48]
-EC 22        // movs  r2, #236
-41 63        // str   r1, [r0, #52]
-ED 22        // movs  r2, #237
-81 63        // str   r1, [r0, #56]
-EE 22        // movs  r2, #238
-C1 63        // str   r1, [r0, #60]
-EF 22        // movs  r2, #239
-01 64        // str   r1, [r0, #64]
-F0 22        // movs  r2, #240
-41 64        // str   r1, [r0, #68]
-F1 22        // movs  r2, #241
-81 64        // str   r1, [r0, #72]
-F2 22        // movs  r2, #242
-C1 64        // str   r1, [r0, #76]
-F3 22        // movs  r2, #243
-01 65        // str   r1, [r0, #80]
-F4 22        // movs  r2, #244
-41 65        // str   r1, [r0, #84]
-F5 22        // movs  r2, #245
-81 65        // str   r1, [r0, #88]
-F6 22        // movs  r2, #246
-C1 65        // str   r1, [r0, #92]
-F7 22        // movs  r2, #247
-01 66        // str   r1, [r0, #96]
-F8 22        // movs  r2, #248
-41 66        // str   r1, [r0, #100]
-F9 22        // movs  r2, #249
-81 66        // str   r1, [r0, #104]
-FA 22        // movs  r2, #250
 00 DE        // udf   #0 (halt)

@@ -9,6 +9,10 @@ course's own.
 
 Every program saves its results (and the flags, captured with branches: see thumb_asm) to SRAM
 from 0x2000_0000 up, so the final SRAM shows every value the core computed.
+
+PROGRAMS are numbered in order from 01. Week 9's have fixed numbers (WEEK9: 44 hints, 45
+barriers, 46 MUL), set next to each generator, since they come from different branches: one
+landing first mustn't renumber the others.
 """
 
 import os
@@ -26,6 +30,9 @@ OUT = os.path.join(ROOT, 'test_programs', 'stress')
 EDGES = [0x0000_0000, 0x0000_0001, 0x7FFF_FFFF, 0x8000_0000, 0xFFFF_FFFF, 0x1234_5678]
 # Flag states to start from: (C, V) both clear, both set (to see that what keeps them, does)
 PRESETS = ['c0v0', 'c1v1']
+
+# Week 9's programs, at fixed numbers: {number: (name, make)} (see the header)
+WEEK9 = {}
 
 
 def preset_flags(a, which, scratch=5):
@@ -571,18 +578,31 @@ def p_counter():
     # Writes to COUNT, and to offsets that aren't registers, change nothing
     a.movs(0, 0)
     a.ldst_imm('str', 0, 4, 0)
-    a.const(5, COUNT + 0x008)
+    a.const(5, COUNT + 0x800)
     a.ldst_imm('str', 0, 5, 0)
     a.ldst_imm('ldr', 1, 4, 0)
     check(1, lo=200)
     # Reads of CLEAR and of offsets that aren't registers are 0
-    for offset in (0x004, 0x008, 0x00C, 0x800, 0xFFC):
+    for offset in (0x004, 0x010, 0x800, 0xFFC):
         a.const(5, COUNT + offset)
         a.const(0, 0xFFFF_FFFF)
         if offset != 0x004:                 # (a write to CLEAR would clear it)
             a.ldst_imm('str', 0, 5, 0)
         a.ldst_imm('ldr', 1, 5, 0)
         a.save(1)
+    # Week 8: COMPARE reads back what was written; STATUS reads back ENABLE alone (ENABLE is
+    # turned off before the read, as MATCH would depend on timing)
+    a.const(5, COUNT + 0x008)
+    a.const(0, 0xFFFF_FFFF)
+    a.ldst_imm('str', 0, 5, 0)
+    a.ldst_imm('ldr', 1, 5, 0)
+    a.save(1)
+    a.const(5, COUNT + 0x00C)
+    a.ldst_imm('str', 0, 5, 0)              # ENABLE on (COMPARE is out of reach), MATCH cleared
+    a.movs(0, 2)
+    a.ldst_imm('str', 0, 5, 0)              # ENABLE off; bits other than 0 and 1 read 0
+    a.ldst_imm('ldr', 1, 5, 0)
+    a.save(1)
     # CLEAR with a nonzero value clears too
     a.const(0, 0xDEAD_BEEF)
     a.ldst_imm('str', 0, 4, 4)
@@ -597,7 +617,8 @@ def p_counter():
     check(2, lo=8, hi=2000)
     a.halt()
     return ['The cycle counter: CLEAR, reads back to back, a timed loop, writes to COUNT and to',
-            'offsets that aren\'t registers ignored, those offsets and CLEAR read 0. COUNT is',
+            'offsets that aren\'t registers ignored, those offsets and CLEAR read 0, COMPARE and',
+            'STATUS.ENABLE read back (week 8). COUNT is',
             'checked only by ranges, so any core\'s timing gives the same outputs.'], a
 
 
@@ -1175,6 +1196,308 @@ def p_store_register():
             'offsets that need all 32 bits of Rm (negative, and past 16 bits)'], a
 
 
+# ----------------------------------------------------------------------------------------------
+# Week 9: the hints and the barriers (ARMv6-M A5.2.5, A5.3.4, A6.7.21/22/57/75/76/77). On this
+# core every hint bfX0 is a NOP (no sleep, no events), DMB and DSB do nothing (nothing is ever
+# reordered), and ISB refetches what follows. Each must reach execute once, change nothing, and
+# let every value and flag through: forwarded across it, after branches, at either halfword.
+# The undefined neighbours (IT, the rest of the miscellaneous-control group) are HardFaults:
+# custom/09_itFaults and custom/10_miscControlFaults, since the model has no exceptions.
+
+def at_half(a, upper):
+    """Put what comes next at a word's lower halfword (upper=0) or its upper one (1)."""
+    a.align4()
+    if upper:
+        a.nop()
+
+
+def all_barriers():
+    """Every DMB, DSB and ISB: [(name, option)], 48 of them."""
+    return [(name, option) for name in ('dmb', 'dsb', 'isb') for option in range(16)]
+
+
+class Fillers:
+    """Hands out hints (or barriers) in turn, so each encoding comes up everywhere."""
+
+    def __init__(self, a, kind):
+        self.a, self.kind, self.i = a, kind, 0
+
+    def __call__(self, count=1):
+        for _ in range(count):
+            if self.kind == 'hints':
+                self.a.hint(self.i % 16)
+            else:
+                name, option = all_barriers()[self.i % 48]
+                self.a.barrier(name, option)
+            self.i += 1
+
+
+def through(a, fill):
+    """Values and flags passed on across 1 to 3 fillers: each result (of an ALU op, a load or a
+    shift) used as operand A, B, store data, a shift amount (read in decode), an address offset
+    and a compare; and flags set before them used by B<cond> after. The destination is poisoned
+    first (and written back), so a stale value can't pass."""
+    a.const(4, 0x2000_0300)                 # known bytes, 10, 11, 12 ...: 0x20000300 up
+    for k in range(4):
+        a.const(5, 0x0D0C_0B0A + 0x0404_0404 * k)
+        a.ldst_imm('str', 5, 4, 4 * k)
+    a.const(5, 13)
+    a.ldst_imm('str', 5, 4, 16)             # what the load producer reads
+    for count in (1, 2, 3):
+        for producer in ('alu', 'load', 'shift'):
+            for slot in ('a', 'b', 'store', 'shamt', 'offset', 'cmp'):
+                a.n += 1
+                a.movs(0, 0x40 + a.n % 0x40)
+                for _ in range(4):
+                    a.mov_hi(3, 1)
+                a.movs(1, 3)
+                if producer == 'alu':    a.adds_imm3(0, 1, 5)          # 8
+                elif producer == 'load': a.ldst_imm('ldr', 0, 4, 16)   # 13
+                else:                    a.lsls_imm(0, 1, 2)           # 12
+                fill(count)
+                if slot == 'a':        a.adds_reg(2, 0, 1)
+                elif slot == 'b':      a.subs_reg(2, 1, 0)
+                elif slot == 'store':  a.ldst_imm('str', 0, 4, 20); a.ldst_imm('ldr', 2, 4, 20)
+                elif slot == 'shamt':  a.mov_hi(2, 1); a.dp('lsls', 2, 0)
+                elif slot == 'offset': a.ldst_reg('ldrb', 2, 4, 0)
+                else:                  a.cmp_imm(0, 12); a.capture_flags(2)
+                a.save(2)
+    # Flags: a compare, then fillers, then each condition's branch (capture_flags)
+    for k, (x, y) in enumerate(((0, 0), (1, 0), (0, 1), (0x8000_0000, 1), (0x7FFF_FFFF, 0xFFFF_FFFF),
+                                (5, 5), (0xFFFF_FFFF, 1), (0x8000_0000, 0x8000_0000))):
+        a.const(0, x)
+        a.const(1, y)
+        a.dp('cmp', 0, 1)
+        fill(1 + k % 3)
+        a.save_flags()
+
+
+def branch_targets(a, fill, mark):
+    """Fillers as branch targets (B, B<cond>, backward B<cond>, BL, the return from BL, BX), at
+    both halfwords, with more of them in each taken branch's shadow (they must never reach
+    execute). `mark()` counts in r5 after each target, so the path shows in SRAM too."""
+    a.movs(5, 0)
+    for upper in (0, 1):
+        # B, forward
+        t = a.fresh('t')
+        a.b(t)
+        fill(2)                             # the shadow
+        a.trap()
+        at_half(a, upper)
+        a.label(t)
+        fill()
+        mark()
+        # B<cond>, taken (Z set by CMP r0, r0)
+        t = a.fresh('t')
+        a.dp('cmp', 0, 0)
+        a.bcond('eq', t)
+        fill(2)
+        a.trap()
+        at_half(a, upper)
+        a.label(t)
+        fill()
+        mark()
+        # B<cond>, not taken: the filler after it runs
+        a.dp('cmp', 0, 0)
+        a.bcond('ne', t)
+        fill()
+        mark()
+        # A backward B<cond> to a filler, taken twice
+        a.movs(0, 3)
+        at_half(a, upper)
+        top = a.fresh('top')
+        a.label(top)
+        fill()
+        mark()
+        a.subs_imm8(0, 1)
+        a.bcond('ne', top)
+        # BL to a filler (and a filler where it returns); BX to a filler (ADR + 1)
+        sub, after = a.fresh('sub'), a.fresh('after')
+        a.bl(sub)
+        fill()                              # the return target
+        mark()
+        a.b(after)
+        fill()
+        a.trap()
+        at_half(a, upper)
+        a.label(sub)
+        fill()
+        mark()
+        a.bx(14)
+        fill(2)
+        a.trap()
+        a.label(after)
+        pool, t = a.fresh('pool'), a.fresh('t')
+        a.ldr_label(3, pool)                # the target's address, Thumb bit set
+        a.bx(3)
+        fill()
+        a.trap()
+        a.align4()
+        a.label(pool)
+        a.word_label(t, 1)
+        at_half(a, upper)
+        a.label(t)
+        fill()
+        mark()
+        a.save(5)
+
+
+def p_hints():
+    a = Asm()
+    a.prologue()
+    fill = Fillers(a, 'hints')
+    a.movs(5, 0)
+
+    def mark():
+        a.adds_imm8(5, 1)
+
+    # Every hint, bf00 to bff0, back to back from a lower halfword, then from an upper one
+    for upper in (0, 1):
+        at_half(a, upper)
+        mark()
+        for k in range(16):
+            a.hint(k)
+        mark()
+        a.save(5)
+    # Each one alone, between two instructions that count, at alternating halfwords
+    for k in range(16):
+        mark()
+        a.hint(k)
+        mark()
+        if k % 2:
+            a.nop()
+    a.save(5)
+    through(a, fill)
+    branch_targets(a, fill, mark)
+    # A counted loop with YIELD, WFE, WFI and SEV in it (one between SUBS and its BNE)
+    a.movs(0, 5)
+    top = a.fresh('loop')
+    a.label(top)
+    a.wfi()
+    mark()
+    a.wfe()
+    a.yield_()
+    a.subs_imm8(0, 1)
+    a.sev()
+    a.bcond('ne', top)
+    a.save(5)
+    # Between a store and a load of the same word, and between two stores to it
+    a.const(4, 0x2000_0380)
+    a.const(0, 0x1357_9BDF)
+    a.const(1, 0x2468_ACE0)
+    for k in (1, 2, 3, 4):
+        a.ldst_imm('str', 0, 4, 0)
+        a.hint(k)
+        a.ldst_imm('ldr', 2, 4, 0)
+        a.save(2)
+        a.ldst_imm('str', 0, 4, 4)
+        a.hint(k)
+        a.ldst_imm('strh', 1, 4, 4)
+        a.hint(k + 4)
+        a.ldst_imm('ldr', 2, 4, 4)
+        a.save(2)
+    a.ldst_imm('str', 5, 6, 0)
+    a.wfi()                                 # right before the halt
+    a.halt()
+    return ['Every hint (NOP YIELD WFE WFI SEV, and bf50-bff0, unallocated: all NOPs here), back',
+            'to back from either halfword; values, loads and flags forwarded across 1-3 hints;',
+            'hints as targets of B, B<cond> (forward, backward), BL, its return and BX, and in',
+            'taken branches\' shadows; in a loop; between a store and a load; before the halt'], a
+
+
+def p_barriers():
+    a = Asm()
+    a.prologue()
+    fill = Fillers(a, 'barriers')
+    a.movs(5, 0)
+
+    def mark():
+        a.adds_imm8(5, 1)
+
+    # Every DMB, DSB and ISB option, each alone between two instructions that count, at both
+    # halfwords (a 32-bit barrier at an upper halfword spans two words)
+    for i, (name, option) in enumerate(all_barriers()):
+        if i % 8 == 0:
+            at_half(a, i // 8 % 2)
+        mark()
+        a.barrier(name, option)
+        mark()
+    a.save(5)
+    # All 48 back to back, then a mixed run from the other halfword
+    mark()
+    fill(48)
+    mark()
+    a.save(5)
+    at_half(a, 1)
+    a.isb()
+    a.isb()
+    a.dmb()
+    a.dsb()
+    a.isb()
+    a.dsb()
+    mark()
+    a.save(5)
+    through(a, fill)
+    branch_targets(a, fill, mark)
+    # Between a store and a load of the same address (word, halfword, byte), and between two
+    # stores to it; a load, then a barrier, then a store of what it loaded
+    a.const(4, 0x2000_0380)
+    a.const(0, 0x1357_9BDF)
+    a.const(1, 0x2468_ACE0)
+    for name in ('dmb', 'dsb', 'isb'):
+        for size in ('str', 'strh', 'strb'):
+            a.ldst_imm('str', 1, 4, 0)
+            a.ldst_imm(size, 0, 4, 0)
+            a.barrier(name)
+            a.ldst_imm('ldr' + size[3:], 2, 4, 0)
+            a.save(2)
+        a.ldst_imm('str', 0, 4, 4)
+        a.barrier(name)
+        a.ldst_imm('strh', 1, 4, 6)
+        a.barrier(name)
+        a.ldst_imm('ldr', 2, 4, 4)
+        a.barrier(name)
+        a.ldst_imm('str', 2, 4, 8)
+        a.ldst_imm('ldr', 3, 4, 8)
+        a.save(3)
+    # Around device accesses (the LEDs' APB wait): store, barrier, load back, used at once
+    a.const(7, LEDS)
+    for name in ('dmb', 'dsb', 'isb'):
+        a.movs(0, {'dmb': 0x15, 'dsb': 0x2A, 'isb': 0x3F}[name])
+        a.ldst_imm('str', 0, 7, 0)
+        a.barrier(name)
+        a.ldst_imm('ldr', 1, 7, 0)
+        a.barrier(name)
+        a.adds_imm8(1, 1)
+        a.save(1)
+    a.movs(0, 0)
+    a.ldst_imm('str', 0, 7, 0)
+    # A counted loop with one of each, its top an ISB, and a DMB between SUBS and its BNE
+    a.movs(0, 4)
+    top = a.fresh('loop')
+    a.label(top)
+    a.isb()
+    mark()
+    a.dsb()
+    a.subs_imm8(0, 1)
+    a.dmb()
+    a.bcond('ne', top)
+    # Right before the halt: a store, then DMB, DSB and ISB
+    a.ldst_imm('str', 5, 6, 0)
+    a.dmb()
+    a.dsb()
+    a.isb()
+    a.halt()
+    return ['DMB, DSB and ISB with all 16 options (all execute as SY: nothing to do here, and',
+            'ISB refetches), alone and back to back, from either halfword; values, loads and flags',
+            'forwarded across 1-3 barriers; barriers as branch targets and in taken branches\'',
+            'shadows; between a store and a load; around LED accesses; in a loop; before the halt'], a
+
+
+WEEK9[44] = ('hints', p_hints)
+WEEK9[45] = ('barriers', p_barriers)
+
+
 PROGRAMS = (
     [(f'alu_{op}', lambda op=op: p_alu(op)) for op in ('adds', 'subs', 'adcs', 'sbcs', 'cmp', 'cmn')]
     + [('alu_imm', p_alu_imm)]
@@ -1192,6 +1515,309 @@ PROGRAMS = (
 )
 
 
+# ----------------------------------------------------------------------------------------------
+# Week 9: MULS (ARMv6-M A6.7.44). MULS Rdm, Rn, Rdm: Rdm = (Rn * Rdm)[31:0], N and Z from the
+# result, C and V unchanged.
+
+MUL_SCRATCH = 0x2000_0F00   # words a MUL result is stored to, or is the address of
+MUL_EXTRA = [(0x0001_0000, 0x0001_0000), (0x0000_FFFF, 0x0000_FFFF), (0x8000_0001, 0x8000_0001),
+             (0xFFFF_0001, 0x0001_0000), (0x0001_0000, 0xFFFF_FFFF), (0x4000_0000, 0x0000_0002),
+             (0xDEAD_BEEF, 0x0BAD_F00D), (0x0000_0003, 0x5555_5556), (0x0000_0007, 0x2492_4925),
+             (0x1234_5678, 0x8765_4321)]
+
+
+def p_mul():
+    """MULS's values and flags (#5)."""
+    a = Asm()
+    a.prologue()
+    # 1. Every pair of edge values (0, 1, -1, 0x8000_0000, 0x7FFF_FFFF, products that overflow;
+    #    0xFFFF_FFFF squared is 1), from both C/V states, with the flags after
+    for x in EDGES:
+        for y in EDGES:
+            for preset in PRESETS:
+                a.const(0, x)
+                a.const(1, y)
+                preset_flags(a, preset)
+                a.muls(1, 0)                    # r1 = r0 * r1
+                a.save_flags()
+                a.save(1)
+    #    More overflows: to 0 (Z set from a nonzero pair), to 1, into the sign bit
+    for x, y in MUL_EXTRA:
+        a.const(2, x)
+        a.const(3, y)
+        preset_flags(a, 'c1v1')
+        a.muls(3, 2)
+        a.save_flags()
+        a.save(3)
+    # 2. Rn = Rdm: MULS r0, r0, r0 (a square)
+    for x in EDGES + [0x0001_0000, 0x0000_FFFF, 0x8000_0001]:
+        a.const(0, x)
+        preset_flags(a, 'c0v0')
+        a.muls(0, 0)
+        a.save_flags()
+        a.save(0)
+    a.halt()
+    return ['MULS on every pair of edge values from both C/V states, with NZCV after (C and V',
+            'kept); products that overflow (to 0, to 1, into the sign bit); Rn = Rdm (squares)'], a
+
+
+def p_mul_forward():
+    """MULS's operands and result through the pipeline (#5; the shifts are p_mul_shifts)."""
+    a = Asm()
+    a.prologue()
+    # 1. Every register as Rn and as Rdm (r6, the results pointer, waits in LR meanwhile)
+    for rn in range(8):
+        for rdm in range(8):
+            x, y = 0x0101_0103 * (rn + 2) & 0xFFFF_FFFF, 0x0300_0507 + 0x1111 * rdm
+            if 6 in (rn, rdm):
+                a.mov_hi(14, 6)
+            if rn != rdm:
+                a.const(rn, x)
+            a.const(rdm, y)
+            a.muls(rdm, rn)
+            if rdm == 6:
+                a.mov_hi(7, 6)
+                a.mov_hi(6, 14)
+                a.save(7)
+            else:
+                if rn == 6:
+                    a.mov_hi(6, 14)
+                a.save(rdm)
+    # 2. Forwarding: each operand (or both) made by the instruction just ahead, or two, three
+    #    or four ahead: by an ALU op, a load, a shift or another MUL. The register is poisoned
+    #    first (and the poison written back), so an operand read stale gives a wrong product.
+    a.const(4, MUL_SCRATCH)
+    a.const(5, 0x0000_0101)                 # what ALU, shift and MUL producers start from
+    for k in range(4):
+        a.const(0, 0x0300_0007 + 0x0102_0304 * k)
+        a.ldst_imm('str', 0, 4, 4 * k)      # what load producers read
+    n = 0
+    for producer in ('alu', 'load', 'shift', 'mul'):
+        for dist in (1, 2, 3, 4):
+            for slot in ('rn', 'rdm', 'both'):
+                n += 1
+                made = 1 if slot == 'rdm' else 0
+                if slot != 'both':
+                    a.const(1 - made, 0x0001_0003 + 0x0204_0608 * n)
+                a.movs(made, 0x40 + n % 0x40)   # the poison
+                for _ in range(4):
+                    a.mov_hi(3, 2)
+                if producer == 'alu':     a.adds_imm3(made, 5, 1 + n % 7)
+                elif producer == 'load':  a.ldst_imm('ldr', made, 4, 4 * (n % 4))
+                elif producer == 'shift': a.lsls_imm(made, 5, 1 + n % 23)
+                else:                     a.muls(made, 5)
+                for _ in range(dist - 1):
+                    a.mov_hi(3, 2)              # independent
+                if slot == 'both':
+                    a.muls(0, 0)
+                    a.save(0)
+                else:
+                    a.muls(1, 0)                # r1 = r0 * r1
+                    a.save(1)
+    # 3. A MUL's result used at once: by an ADD (as A and as B), as store data (word, byte,
+    #    halfword), as a store's and a load's base or offset, by a compare, and by a B<cond> on
+    #    N or Z
+    for x, y in ((0x0000_1234, 0x0005_6789), (0xFFFF_FFFF, 0x0000_0003), (0x7FFF_FFFF, 0x7FFF_FFFF)):
+        a.const(1, y)
+        a.movs(3, 77)
+        a.const(0, x)
+        a.muls(0, 1)
+        a.adds_reg(2, 0, 3)                 # A
+        a.save(2)
+        a.const(0, x)
+        a.muls(0, 1)
+        a.subs_reg(2, 3, 0)                 # B
+        a.save(2)
+        a.const(0, x)
+        a.muls(0, 1)
+        a.ldst_imm('str', 0, 4, 16)         # store data
+        a.ldst_imm('ldr', 2, 4, 16)
+        a.save(2)
+        a.ldst_imm('str', 3, 4, 20)         # (77 in the byte left alone)
+        a.const(0, x)
+        a.muls(0, 1)
+        a.ldst_imm('strb', 0, 4, 21)        # a byte of it
+        a.ldst_imm('strh', 0, 4, 22)        # a halfword of it
+        a.ldst_imm('ldr', 2, 4, 20)
+        a.save(2)
+    #    Products that are MUL_SCRATCH + 0x20 (two of them overflowing), as a base
+    a.const(3, 0x2468_ACE0)
+    a.ldst_imm('str', 3, 4, 0x24)
+    for x, y in ((0x1000_0790, 2), (0x8800_03C8, 4), (4, 0x4800_03C8)):
+        a.const(1, y)
+        a.const(2, 0x5A00_0000 + x & 0xFFFF_FFFF)
+        a.const(0, x)
+        a.muls(0, 1)
+        a.ldst_imm('str', 2, 0, 0)          # the store's base
+        a.ldst_imm('ldr', 3, 4, 0x20)
+        a.save(3)
+        a.const(0, x)
+        a.muls(0, 1)
+        a.ldst_imm('ldr', 3, 0, 0)          # a load's
+        a.save(3)
+        a.const(0, x)
+        a.movs(2, 4)
+        a.muls(0, 1)
+        a.ldst_reg('ldr', 3, 0, 2)          # [product, r2]
+        a.save(3)
+    #    and as an offset: 0x20, one of them overflowing
+    for x, y in ((8, 4), (0x4000_0008, 4)):
+        a.const(0, x)
+        a.const(1, y)
+        a.movs(2, 0x6B)
+        a.muls(0, 1)
+        a.ldst_reg('strb', 2, 4, 0)         # [MUL_SCRATCH, product]
+        a.const(0, x)
+        a.muls(0, 1)
+        a.ldst_reg('ldr', 3, 4, 0)
+        a.save(3)
+    #    By a compare
+    for x, y, imm in ((3, 5, 15), (3, 5, 16), (0x0001_0000, 0x0001_0000, 0), (0xFFFF_FFFF, 1, 255)):
+        a.const(0, x)
+        a.const(1, y)
+        preset_flags(a, 'c0v0')
+        a.muls(0, 1)
+        a.cmp_imm(0, imm)
+        a.save_flags()
+        a.const(0, x)
+        a.const(2, imm)
+        a.muls(0, 1)
+        a.dp('cmp', 0, 2)
+        a.save_flags()
+    #    By a conditional branch on N or Z, straight after the MUL
+    for x, y in ((0, 0x1234), (0x0001_0000, 0x0001_0000), (0x4000_0000, 2), (0xFFFF_FFFF, 0xFFFF_FFFF),
+                 (0x8000_0000, 0x8000_0000), (5, 0xFFFF_FFFF)):
+        for cond in ('eq', 'ne', 'mi', 'pl'):
+            a.const(0, x)
+            a.const(1, y)
+            a.movs(2, 1)
+            taken, done = a.fresh('t'), a.fresh('d')
+            a.muls(0, 1)
+            a.bcond(cond, taken)
+            a.mov_hi(2, thumb_asm.ZERO)     # not taken: 0 (flags kept)
+            a.b(done)
+            a.trap()
+            a.label(taken)
+            a.add_hi(2, thumb_asm.FLAG_N)   # taken: 1 + 8
+            a.label(done)
+            a.save(2)
+    #    The C and V it kept, used at once: by ADCS, and by a branch on V
+    for preset in PRESETS:
+        a.const(0, 0x0001_0001)
+        a.const(1, 0x0001_0001)
+        a.movs(2, 10)
+        a.movs(3, 20)
+        preset_flags(a, preset)
+        a.muls(0, 1)
+        a.dp('adcs', 2, 3)                  # 30 + C
+        a.save(2)
+        a.save(0)
+        preset_flags(a, preset)
+        a.movs(2, 1)
+        a.muls(0, 1)
+        skip = a.fresh('v')
+        a.bcond('vc', skip)
+        a.movs(2, 2)                        # (MOVS keeps V)
+        a.label(skip)
+        a.save(2)
+    # 4. MUL in counted loops: a power, a factorial, a MUL whose own Z ends its loop, and a MUL
+    #    at a taken branch's target, stored every time round
+    a.movs(1, 1)
+    a.movs(2, 3)
+    a.movs(0, 20)
+    top = a.fresh('pow')
+    a.label(top)
+    a.muls(1, 2)                            # r1 *= 3
+    a.subs_imm8(0, 1)
+    a.bcond('ne', top)
+    a.save(1)                               # 3^20 mod 2^32
+    a.movs(1, 1)
+    a.movs(0, 13)
+    top = a.fresh('fact')
+    a.label(top)
+    a.muls(1, 0)                            # r1 *= r0
+    a.subs_imm8(0, 1)
+    a.bcond('ne', top)
+    a.save(1)                               # 13! mod 2^32
+    a.movs(1, 2)
+    a.movs(2, 0)
+    top = a.fresh('sq')
+    a.label(top)
+    a.adds_imm8(2, 1)
+    a.muls(1, 1)                            # 4, 16, 256, 65536, then 0: its Z ends the loop
+    a.bcond('ne', top)
+    a.save(2)
+    a.save(1)
+    a.const(1, 0x0000_0007)
+    a.const(2, 0x9E37_79B9)
+    a.movs(0, 6)
+    top = a.fresh('st')
+    a.label(top)
+    a.muls(1, 2)                            # the BNE's target
+    a.save(1)
+    a.subs_imm8(0, 1)
+    a.bcond('ne', top)
+    a.halt()
+    return ['MULS with every register as Rn and Rdm; each operand (or both) made 1 to 4',
+            'instructions ahead by an ALU op, a load, a shift or a MUL; its result used at once',
+            '(ADD, store data, base, offset, compare, B<cond> on N or Z, ADCS and BVC on the C and',
+            'V it kept); MUL in counted loops (MULS / SUBS / BNE, and its own Z ending one)'], a
+
+
+def p_mul_shifts():
+    """MUL right before and right after each shift, register and immediate forms: a core that
+    shares the shifter's multiplier with MUL must give each its own operands. Independent or
+    dependent (the product shifted, or the shift amount; the shift's result as Rn or Rdm),
+    from both C/V states: a shift's C must survive the MUL after it."""
+    a = Asm()
+    a.prologue()
+    shifts = [('lsls', None), ('lsrs', None), ('asrs', None), ('rors', None),
+              ('lsls', 7), ('lsrs', 9), ('asrs', 31)]
+    m = 0
+    for name, imm in shifts:
+        for order, dep in (('mul_shift', 'none'), ('mul_shift', 'data'), ('mul_shift', 'amount'),
+                           ('shift_mul', 'none'), ('shift_mul', 'rdm'), ('shift_mul', 'rn')):
+            if dep == 'amount' and imm is not None:
+                continue
+            for preset in PRESETS:
+                m += 1
+                a.const(0, 0x0123_4567 + 0x1F1F_0003 * m & 0xFFFF_FFFF)
+                a.const(1, 0x0000_0101 * (m % 7 + 3))
+                a.const(2, 0x8765_4321 ^ (m * 0x0F0F_0F0F & 0xFFFF_FFFF))
+                a.movs(3, [1, 4, 31, 32, 33, 8, 0, 17][m % 8])
+
+                def shift(rd, amount):
+                    if imm is None:
+                        a.dp(name, rd, amount)
+                    else:
+                        getattr(a, name + '_imm')(rd, rd, imm)
+                preset_flags(a, preset)
+                if order == 'mul_shift':
+                    a.muls(0, 1)                    # r0 = r1 * r0
+                    if dep == 'none':   shift(2, 3)
+                    elif dep == 'data': shift(0, 3)     # shifts the product
+                    else:               shift(2, 0)     # by the product's low byte
+                else:
+                    shift(2, 3)
+                    if dep == 'none':   a.muls(0, 1)
+                    elif dep == 'rdm':  a.muls(2, 1)    # Rdm is the shift's result
+                    else:               a.muls(1, 2)    # Rn is
+                a.save_flags()
+                for r in (0, 1, 2):
+                    a.save(r)
+    a.halt()
+    return ['MULS right before and right after LSLS, LSRS, ASRS, RORS (register) and LSLS, LSRS,',
+            'ASRS (immediate): independent, the product shifted or the shift amount, the shift\'s',
+            'result as Rn or Rdm; from both C/V states, NZCV after (the shift\'s C kept by MULS)'], a
+
+
+# MUL is three programs, each under 3,000 instructions, to halt well within program_tb's
+# default 10,000 cycles with +MEM_WAITS=30 (on a core with a slower MUL too)
+WEEK9[46] = ('mul', p_mul)
+WEEK9[47] = ('mul_forward', p_mul_forward)
+WEEK9[48] = ('mul_shifts', p_mul_shifts)
+
+
 def write_if_changed(path, text):
     """Write a file only if its contents change: deleting and remaking the folder makes
     iCloud's Desktop & Documents sync leave empty copies behind ('01_aluAdds 2')."""
@@ -1201,10 +1827,19 @@ def write_if_changed(path, text):
         f.write(text)
 
 
+def numbered():
+    """-> [(number, name, make)]: PROGRAMS from 01 in order, then WEEK9's at their numbers."""
+    out = [(i, name, make) for i, (name, make) in enumerate(PROGRAMS, 1)]
+    for i in sorted(WEEK9):
+        assert i > len(PROGRAMS), f'week 9 program {i} collides with PROGRAMS (1 to {len(PROGRAMS)})'
+        out.append((i, *WEEK9[i]))
+    return out
+
+
 def build_all(out):
     os.makedirs(out, exist_ok=True)
     wanted = set()
-    for i, (name, make) in enumerate(PROGRAMS, 1):
+    for i, name, make in numbered():
         title, a = make()
         camel = name.split('_')[0] + ''.join(w[:1].upper() + w[1:] for w in name.split('_')[1:])
         d = os.path.join(out, f'{i:02d}_{camel}')

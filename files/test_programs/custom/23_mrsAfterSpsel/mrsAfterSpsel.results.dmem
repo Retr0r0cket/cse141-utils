@@ -1,0 +1,5 @@
+// Expected: the result word at 0x20000000 is 0x600D600D (every check passed).
+@00000000 0d
+@00000001 60
+@00000002 0d
+@00000003 60

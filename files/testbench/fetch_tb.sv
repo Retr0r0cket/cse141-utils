@@ -4,7 +4,8 @@
 // Checks fetch (rtl/fetch/fetch_stage.sv, with its instruction buffer) against
 // a model of what it must hand decode: the instructions in program order from
 // wherever it was last sent, each with its own address, PC + 4 and decoded
-// controls, whatever the bus and decode do around it. For several buffer
+// controls (and, for a 32-bit instruction's second half, the whole instruction's),
+// whatever the bus and decode do around it. For several buffer
 // depths and reset addresses at once (one fetch_env each), each with:
 //
 //   - a random program in a memory model whose words come back the cycle after
@@ -70,6 +71,9 @@ module fetch_env
   pc_t         if_id_pc, if_id_pc_plus4, if_id_target;
   ctrl_t       if_id_ctrl;
   logic [ImmW-1:0] if_id_imm;
+  logic        bl_pending;
+  logic [10:0] bl_prefix;
+  ctrl_t       if_id_wide_ctrl;
 
   fetch_stage #(.ResetPc(ResetPc), .BufferDepth(Depth)) dut (
     .clk_i            (clk), .reset_i(reset), .bus_stall_i(bus_stall),
@@ -77,8 +81,22 @@ module fetch_env
     .fetch_req_o      (fetch_req), .fetch_addr_o(fetch_addr), .fetch_grant_i(fetch_grant), .hrdata_i(hrdata),
     .advance_i        (advance), .step_i(step), .if_id_valid_o(if_id_valid), .if_id_instr_o(if_id_instr), .if_id_pc_o(if_id_pc),
     .if_id_pc_plus4_o (if_id_pc_plus4), .if_id_ctrl_o(if_id_ctrl), .if_id_imm_o(if_id_imm),
-    .if_id_target_o   (if_id_target)
+    .if_id_target_o   (if_id_target), .if_id_wide_ctrl_o(if_id_wide_ctrl), .bl_prefix_i(bl_prefix),
+    .spsel_i          (1'b0)
   );
+
+  // Decode's waiting 32-bit first half, as decode keeps it: set when a 11110 halfword
+  // goes on (not itself a second half), cleared by the next one or a redirect
+  always_ff @(posedge clk) begin
+    if (reset) bl_pending <= 1'b0;
+    else if (!bus_stall) begin
+      if (redirect) bl_pending <= 1'b0;
+      else if (advance && if_id_valid) begin
+        bl_pending <= !bl_pending && if_id_instr[15:11] == 5'b11110;
+        bl_prefix  <= if_id_instr[10:0];
+      end
+    end
+  end
 
   // What IF/ID's controls must be: the decoders' on IF/ID's own instruction and PC
   // Like decode: a PUSH, POP, LDMIA, or STMIA steps through its micro-ops, and
@@ -89,7 +107,11 @@ module fetch_env
   imm_sel_e    want_imm_sel;
   logic [ImmW-1:0] want_imm;
   pc_t         want_target, want_pc_plus4;
+  ctrl_t       want_wide_ctrl;
   control_decoder   ref_controls (.instr_i(if_id_instr), .ctrl_o(want_ctrl), .imm_sel_o(want_imm_sel));
+  // A second half's 32-bit controls: the whole instruction's, with decode's first half
+  wide_decoder      ref_wide     (.first_half_i(bl_prefix), .second_half_i(if_id_instr), .spsel_i(1'b0),
+                                  .ctrl_o(want_wide_ctrl));
   immediate_decoder ref_immediates (.instr_i(if_id_instr), .pc_i(if_id_pc), .imm_sel_i(want_imm_sel),
                                     .imm_o(want_imm), .branch_target_o(want_target), .pc_plus4_o(want_pc_plus4));
 
@@ -142,6 +164,9 @@ module fetch_env
           fail($sformatf("at %h PC + 4 is %h", pc_addr(want_pc), pc_addr(if_id_pc_plus4)));
         else if (!want_ctrl.lsm && if_id_ctrl !== want_ctrl)
           fail($sformatf("at %h (%h) the controls aren't the decoder's", pc_addr(want_pc), if_id_instr));
+        else if (bl_pending && if_id_wide_ctrl !== want_wide_ctrl)
+          fail($sformatf("at %h (%h) the 32-bit controls aren't the wide decoder's", pc_addr(want_pc),
+                         if_id_instr));
         else if (!want_ctrl.lsm && if_id_ctrl.b_imm && if_id_imm !== want_imm)
           fail($sformatf("at %h (%h) imm %h, want %h", pc_addr(want_pc), if_id_instr, if_id_imm, want_imm));
         else if (if_id_ctrl.branch && if_id_target !== want_target)

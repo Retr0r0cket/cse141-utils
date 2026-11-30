@@ -1,0 +1,22 @@
+// A pulse on IRQ0 or IRQ2 the cycle after each case's hint or barrier is in
+// execute (with delay: 1 or 2 cycles later). Case 2 is at the instruction before its
+// WFI; case 16 raises both lines at once. In the order of irqAtHints.s's cases 1-17.
+// (Addresses from the ELF's symbols: tools/custom_expected.py rebuilds this file.)
+irq0 at pc 0x00000064
+irq2 at pc 0x0000006e
+irq0 at pc 0x0000007c delay 1
+irq2 at pc 0x00000088 delay 2
+irq2 at pc 0x00000094
+irq0 at pc 0x000000a0
+irq2 at pc 0x000000ac
+irq0 at pc 0x000000b8
+irq2 at pc 0x000000c4
+irq0 at pc 0x000000d0
+irq2 at pc 0x000000de
+irq0 at pc 0x000000ec
+irq2 at pc 0x000000fa delay 1
+irq0 at pc 0x00000108 delay 2
+irq2 at pc 0x0000011c
+irq0 at pc 0x00000128
+irq2 at pc 0x00000128
+irq0 at pc 0x00000136

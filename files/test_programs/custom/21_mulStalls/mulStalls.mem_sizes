@@ -1,0 +1,3 @@
+// Code for the program (over 1 KiB)
+CODE_SIZE=4096
+SRAM_SIZE=1024

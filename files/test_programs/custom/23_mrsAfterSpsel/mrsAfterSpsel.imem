@@ -1,0 +1,104 @@
+// MRS MSP and MRS PSP right after CONTROL.SPSEL changes, with no ISB.
+//
+// Which register MRS MSP/PSP reads depends on SPSEL: the one in use is r13,
+// the other is the banked copy. Since week 9, fetch decodes a 32-bit
+// instruction's second half (wide_decoder), so MRS reads SPSEL a cycle
+// sooner than decode would. That's safe only because MSR CONTROL
+// serializes and exception entry and return flush the pipeline; this
+// program puts an MRS of each SP directly after each way SPSEL changes:
+//   - MSR CONTROL (0 -> 1, then 1 -> 0), in Thread mode;
+//   - exception entry (SVC from Thread mode on PSP: the handler is on MSP);
+//   - exception return (back to Thread mode on PSP).
+// cpu_core's simulation check (IF/ID's 32-bit controls against decode's)
+// also fires if fetch decoded with a stale SPSEL. r4 counts failed checks;
+// at the end 0x600D600D goes to 0x2000_0000 if r4 is 0, otherwise r4 does.
+
+@00000000
+// Vector_Table:
+00 04 00 20  // .word 0x20000400
+4D 00 00 00  // .word 0x0000004d
+E9 00 00 00  // .word 0x000000e9
+E9 00 00 00  // .word 0x000000e9
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+BD 00 00 00  // .word 0x000000bd
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+E9 00 00 00  // .word 0x000000e9
+E9 00 00 00  // .word 0x000000e9
+E9 00 00 00  // .word 0x000000e9
+E9 00 00 00  // .word 0x000000e9
+E9 00 00 00  // .word 0x000000e9
+// main:
+00 24        // movs  r4, #0
+6D 46        // mov   r5, sp
+22 4E        // ldr   r6, [pc, #136]
+86 F3 09 88  // msr   PSP, r6
+02 20        // movs  r0, #2
+80 F3 14 88  // msr   CONTROL, r0
+EF F3 08 81  // mrs   r1, MSP
+EF F3 09 82  // mrs   r2, PSP
+6B 46        // mov   r3, sp
+A9 42        // cmp   r1, r5
+00 D0        // beq.n 6c <main+0x20>
+01 34        // adds  r4, #1
+B2 42        // cmp   r2, r6
+00 D0        // beq.n 72 <main+0x26>
+01 34        // adds  r4, #1
+B3 42        // cmp   r3, r6
+00 D0        // beq.n 78 <main+0x2c>
+01 34        // adds  r4, #1
+00 DF        // svc   0
+EF F3 09 82  // mrs   r2, PSP
+EF F3 08 81  // mrs   r1, MSP
+B2 42        // cmp   r2, r6
+00 D0        // beq.n 88 <main+0x3c>
+01 34        // adds  r4, #1
+A9 42        // cmp   r1, r5
+00 D0        // beq.n 8e <main+0x42>
+01 34        // adds  r4, #1
+00 20        // movs  r0, #0
+80 F3 14 88  // msr   CONTROL, r0
+EF F3 09 82  // mrs   r2, PSP
+EF F3 08 81  // mrs   r1, MSP
+6B 46        // mov   r3, sp
+B2 42        // cmp   r2, r6
+00 D0        // beq.n a4 <main+0x58>
+01 34        // adds  r4, #1
+A9 42        // cmp   r1, r5
+00 D0        // beq.n aa <main+0x5e>
+01 34        // adds  r4, #1
+AB 42        // cmp   r3, r5
+00 D0        // beq.n b0 <main+0x64>
+01 34        // adds  r4, #1
+0B 48        // ldr   r0, [pc, #44]
+00 2C        // cmp   r4, #0
+00 D1        // bne.n b8 <main+0x6c>
+0B 4C        // ldr   r4, [pc, #44]
+04 60        // str   r4, [r0, #0]
+00 DE        // udf   #0
+// SVC_Handler:
+EF F3 08 81  // mrs   r1, MSP
+EF F3 09 82  // mrs   r2, PSP
+6B 46        // mov   r3, sp
+A9 42        // cmp   r1, r5
+00 D0        // beq.n cc <SVC_Handler+0x10>
+01 34        // adds  r4, #1
+20 32        // adds  r2, #32
+B2 42        // cmp   r2, r6
+00 D0        // beq.n d4 <SVC_Handler+0x18>
+01 34        // adds  r4, #1
+AB 42        // cmp   r3, r5
+00 D0        // beq.n da <SVC_Handler+0x1e>
+01 34        // adds  r4, #1
+70 47        // bx    lr
+00 03 00 20  // .word 0x20000300
+00 00 00 20  // .word 0x20000000
+0D 60 0D 60  // .word 0x600d600d
+// Default_Handler:
+00 DE        // udf   #0

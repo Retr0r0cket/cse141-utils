@@ -1,0 +1,144 @@
+// The rest of the miscellaneous-control group is undefined (week 9). In
+// f3bf 8f<op><option> (A5.3.4), op 0100 is DSB, 0101 DMB and 0110 ISB,
+// and each executes as SY whatever its option. Every other op (0000-0011,
+// 0111-1111) is undefined: a HardFault, with the instruction's own address
+// (its first halfword's) as the stacked return address.
+//
+// The program runs 17 of those undefined ones, from ops 0-3 and 7-15,
+// with options 0, 0xf and others, at both halfwords (a 2-byte nop ahead
+// of every other one). Each sits right after a real DSB, DMB or ISB,
+// which mustn't fault (there are 17 of those, options varied), and an
+// ADD after each undefined one must run exactly once.
+//
+// The HardFault handler counts the faults at 0x20000000, logs each
+// stacked return address at 0x20000000 + 4 * the count, and returns past
+// the instruction (4 bytes: its first halfword starts a 32-bit one). At
+// the end, main stores how many of the ADDs ran (17) at 0x20000060.
+//
+// Checked on miscControlFaults.results.dmem: the count, the 17
+// addresses (from the ELF's symbols: und_00 ...), and the ADDs.
+
+@00000000
+// Vector_Table:
+00 04 00 20  // .word 0x20000400
+4D 00 00 00  // .word 0x0000004d
+35 01 00 00  // .word 0x00000135
+19 01 00 00  // .word 0x00000119
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+35 01 00 00  // .word 0x00000135
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+35 01 00 00  // .word 0x00000135
+35 01 00 00  // .word 0x00000135
+35 01 00 00  // .word 0x00000135
+35 01 00 00  // .word 0x00000135
+35 01 00 00  // .word 0x00000135
+// __program_start:
+20 24        // movs  r4, #32
+24 06        // lsls  r4, r4, #24
+00 20        // movs  r0, #0
+20 60        // str   r0, [r4, #0]
+00 25        // movs  r5, #0
+01 21        // movs  r1, #1
+88 46        // mov   r8, r1
+BF F3 4F 8F  // dsb   sy
+// und_00:
+BF F3 00 8F  // undefined (bcc, cond=0xE)
+45 44        // add   r5, r8
+00 BF        // nop
+BF F3 50 8F  // dmb   #0
+// und_01:
+BF F3 0F 8F  // undefined (bcc, cond=0xE)
+45 44        // add   r5, r8
+BF F3 61 8F  // isb   #1
+// und_02:
+BF F3 13 8F  // undefined (bcc, cond=0xE)
+45 44        // add   r5, r8
+00 BF        // nop
+BF F3 42 8F  // dsb   oshst
+// und_03:
+BF F3 28 8F  // undefined (bcc, cond=0xE)
+45 44        // add   r5, r8
+BF F3 53 8F  // dmb   osh
+// und_04:
+BF F3 3D 8F  // undefined (bcc, cond=0xE)
+45 44        // add   r5, r8
+00 BF        // nop
+BF F3 6F 8F  // isb   sy
+// und_05:
+BF F3 3F 8F  // undefined (bcc, cond=0xE)
+45 44        // add   r5, r8
+BF F3 44 8F  // pssbb
+// und_06:
+BF F3 70 8F  // sb
+45 44        // add   r5, r8
+00 BF        // nop
+BF F3 55 8F  // dmb   nshld
+// und_07:
+BF F3 7F 8F  // undefined (bcc, cond=0xE)
+45 44        // add   r5, r8
+BF F3 66 8F  // isb   #6
+// und_08:
+BF F3 87 8F  // undefined (bcc, cond=0xE)
+45 44        // add   r5, r8
+00 BF        // nop
+BF F3 47 8F  // dsb   un
+// und_09:
+BF F3 9C 8F  // undefined (bcc, cond=0xE)
+45 44        // add   r5, r8
+BF F3 58 8F  // dmb   #8
+// und_10:
+BF F3 A1 8F  // undefined (bcc, cond=0xE)
+45 44        // add   r5, r8
+00 BF        // nop
+BF F3 69 8F  // isb   #9
+// und_11:
+BF F3 B6 8F  // undefined (bcc, cond=0xE)
+45 44        // add   r5, r8
+BF F3 4A 8F  // dsb   ishst
+// und_12:
+BF F3 CB 8F  // undefined (bcc, cond=0xE)
+45 44        // add   r5, r8
+00 BF        // nop
+BF F3 5B 8F  // dmb   ish
+// und_13:
+BF F3 D0 8F  // undefined (bcc, cond=0xE)
+45 44        // add   r5, r8
+BF F3 6C 8F  // isb   #12
+// und_14:
+BF F3 E5 8F  // undefined (bcc, cond=0xE)
+45 44        // add   r5, r8
+00 BF        // nop
+BF F3 4D 8F  // dsb   ld
+// und_15:
+BF F3 FA 8F  // undefined (bcc, cond=0xE)
+45 44        // add   r5, r8
+BF F3 5E 8F  // dmb   st
+// und_16:
+BF F3 FF 8F  // undefined (bcc, cond=0xE)
+45 44        // add   r5, r8
+25 66        // str   r5, [r4, #96]
+00 DE        // udf   #0
+// HardFault_Handler:
+20 68        // ldr   r0, [r4, #0]
+01 30        // adds  r0, #1
+20 60        // str   r0, [r4, #0]
+80 00        // lsls  r0, r0, #2
+06 99        // ldr   r1, [sp, #24]
+21 50        // str   r1, [r4, r0]
+0A 88        // ldrh  r2, [r1, #0]
+D2 0A        // lsrs  r2, r2, #11
+1D 2A        // cmp   r2, #29
+00 D3        // bcc.n 12e <HardFault_Handler+0x16>
+02 31        // adds  r1, #2
+02 31        // adds  r1, #2
+06 91        // str   r1, [sp, #24]
+70 47        // bx    lr
+// Default_Handler:
+00 DE        // udf   #0

@@ -12,7 +12,12 @@
 //     their 4 KB, and the leds output follows every write
 //   - the counter: COUNT is exactly the cycles since reset or the last CLEAR
 //     (cleared at the end of CLEAR's access cycle); writes to COUNT, and
-//     reads and writes elsewhere, do nothing; CLEAR and other offsets read 0
+//     reads and writes elsewhere, do nothing; CLEAR and other offsets read 0.
+//     Week 8: COMPARE (+0x8) reads back what was written; STATUS (+0xC) is
+//     {MATCH, ENABLE}: MATCH is set the cycle after COUNT equals COMPARE while
+//     ENABLE is 1, and cleared by writing 1 to it (the match wins if both come
+//     at once); every write takes effect at the end of its access cycle; and
+//     irq is ENABLE && MATCH, every cycle
 //   - unmapped addresses: the two-cycle ERROR response
 //   - timing: an APB transfer's data phase is 2 cycles; memory's is 1 (unless
 //     +MEM_WAITS adds waits); IDLE transfers do nothing
@@ -51,7 +56,7 @@ module peripherals_tb
   logic [11:0] paddr;
   logic        penable, pwrite;
   logic [31:0] pwdata;
-  logic        psel_led, pready_led, psel_counter, pready_counter;
+  logic        psel_led, pready_led, psel_counter, pready_counter, irq;
   logic [31:0] prdata_led, prdata_counter;
   logic  [5:0] leds;
 
@@ -71,10 +76,11 @@ module peripherals_tb
       .pready(pready_led), .leds);
   cycle_counter counter (
       .clock, .reset_n, .psel(psel_counter), .penable, .pwrite, .paddr, .pwdata,
-      .prdata(prdata_counter), .pready(pready_counter));
+      .prdata(prdata_counter), .pready(pready_counter), .irq);
 
   // ---- Checking and counting ----
   int unsigned cycle = 0, errors = 0;
+  int unsigned n_matches = 0;
   int unsigned n_idle = 0, n_sram = 0, n_led = 0, n_count = 0, n_clear = 0, n_other = 0,
                n_unmapped = 0, n_resets = 0, n_back_to_back_apb = 0, n_mid_reset = 0;
 
@@ -89,6 +95,8 @@ module peripherals_tb
   logic        m_known [SramSize];
   logic  [5:0] m_led;
   logic [31:0] m_count;   // COUNT in the cycle now ending
+  logic [31:0] m_compare; // COMPARE, ENABLE and MATCH in the cycle now ending
+  logic        m_enable, m_match;
   bit          mem_waits;
 
   function automatic kind_t kind_of(input logic [31:0] a);
@@ -110,6 +118,8 @@ module peripherals_tb
   int unsigned dp_cycles;
 
   // Finish the data phase ending now: check it, and update the model
+  logic        wr_compare_now, wr_status_now;   // set by finish: this cycle's writes
+  logic [31:0] wr_data_now;
   task automatic finish(output logic clear_now);
     logic [31:0] want;
     clear_now = 0;
@@ -141,10 +151,17 @@ module peripherals_tb
       KCounter: begin
         if (hresp) fail("counter: hresp ERROR");
         if (dp_cycles != 2) fail($sformatf("counter: data phase of %0d cycles, not 2", dp_cycles));
-        want = (dp_addr[11:0] == 12'h000) ? m_count : 32'h0;
+        case (dp_addr[11:0])
+          12'h000: want = m_count;
+          12'h008: want = m_compare;
+          12'h00C: want = {30'b0, m_match, m_enable};
+          default: want = 32'h0;
+        endcase
         if (!dp_write && hrdata !== want)
           fail($sformatf("counter read at offset %h: %0d, not %0d", dp_addr[11:0], hrdata, want));
         if (dp_write && dp_addr[11:0] == 12'h004) clear_now = 1;
+        if (dp_write && dp_addr[11:0] == 12'h008) begin wr_compare_now = 1; wr_data_now = dp_wdata; end
+        if (dp_write && dp_addr[11:0] == 12'h00C) begin wr_status_now = 1; wr_data_now = dp_wdata; end
         if (dp_addr[11:0] == 12'h000 && !dp_write) n_count++;
         else if (dp_addr[11:0] == 12'h004 && dp_write) n_clear++;
         else n_other++;
@@ -183,9 +200,11 @@ module peripherals_tb
       a = 32'h4000_1000 | (($urandom % 8 == 0) ? ($urandom & 32'hFFC) : 32'h0);
     end else if (r < 95) begin
       int c = $urandom % 10;
-      if (c < 5) begin a = 32'h4000_2000; w = (c == 0); end         // COUNT (mostly read)
-      else if (c < 8) begin a = 32'h4000_2004; w = (c != 7); end    // CLEAR (mostly write)
-      else a = 32'h4000_2000 | (8 + ($urandom % 1022) * 4);         // nothing there
+      if (c < 4) begin a = 32'h4000_2000; w = (c == 0); end         // COUNT (mostly read)
+      else if (c < 6) begin a = 32'h4000_2004; w = (c != 5); end    // CLEAR (mostly write)
+      else if (c == 6) begin a = 32'h4000_2008; w = $urandom % 2; end  // COMPARE
+      else if (c < 9) begin a = 32'h4000_200C; w = $urandom % 2; end   // STATUS
+      else a = 32'h4000_2000 | (16 + ($urandom % 1020) * 4);        // nothing there
     end else begin
       // Nowhere: below, between and above the peripherals
       case ($urandom % 4)
@@ -212,11 +231,17 @@ module peripherals_tb
       htrans <= HtransIdle;
       dp_valid = 0;
       m_count = 0;
+      m_compare = 0;
+      m_enable = 0;
+      m_match = 0;
       if (reset_hold != 0) reset_hold--;
       else reset_n <= 1;
     end else begin
       // The leds output is the model's, every cycle
       if (leds !== m_led) fail($sformatf("leds %b, not %b", leds, m_led));
+      if (irq !== (m_enable && m_match)) fail($sformatf("irq %b, not %b", irq, m_enable && m_match));
+      wr_compare_now = 0;
+      wr_status_now = 0;
       if (dp_valid) begin
         dp_cycles++;
         if (dp_cycles == 1) dp_error_first = (hresp === HrespError) && !hready;
@@ -235,6 +260,8 @@ module peripherals_tb
           dp_size   = hsize;
           dp_cycles = 0;
           dp_wdata  = $urandom;
+          // COMPARE a little ahead of COUNT, so matches happen
+          if (haddr == 32'h4000_2008) dp_wdata = m_count + 32'($urandom % 40);
           hwdata   <= dp_wdata;
         end else begin
           dp_valid = 0;
@@ -242,6 +269,12 @@ module peripherals_tb
         end
         next_address_phase();
       end
+      // MATCH: set by COUNT == COMPARE while ENABLE, which wins over a clear
+      if (m_enable && m_count == m_compare) m_match = 1;
+      else if (wr_status_now && wr_data_now[1]) m_match = 0;
+      if (wr_status_now) m_enable = wr_data_now[0];
+      if (wr_compare_now) m_compare = wr_data_now;
+      if (m_enable && m_match && !irq) n_matches++;
       m_count = clear_now ? 32'h0 : m_count + 1;
       // Now and then, a reset (the peripherals' resets are asynchronous: right now)
       if ($urandom % 3000 == 0) begin
@@ -250,6 +283,9 @@ module peripherals_tb
         reset_n <= 0;
         reset_hold = 2'($urandom % 3);
         m_led = 0;
+        m_compare = 0;
+        m_enable = 0;
+        m_match = 0;
       end
     end
   end
@@ -302,10 +338,10 @@ module peripherals_tb
     reset_n = 0;
     repeat (cycles) @(posedge clock);
     #1;
-    $display("%0d cycles: %0d SRAM transfers, %0d LED, %0d COUNT reads, %0d CLEARs, %0d elsewhere in the counter, %0d unmapped, %0d IDLE; %0d APB transfers back to back, %0d resets (%0d mid-transfer)",
+    $display("%0d cycles: %0d SRAM transfers, %0d LED, %0d COUNT reads, %0d CLEARs, %0d elsewhere in the counter (COMPARE, STATUS, empty), %0d unmapped, %0d IDLE; %0d APB transfers back to back, %0d resets (%0d mid-transfer); irq rose %0d times",
              cycles, n_sram, n_led, n_count, n_clear, n_other, n_unmapped, n_idle,
-             n_back_to_back_apb, n_resets, n_mid_reset);
-    if (errors == 0 && n_count > 0 && n_back_to_back_apb > 0 && n_unmapped > 0)
+             n_back_to_back_apb, n_resets, n_mid_reset, n_matches);
+    if (errors == 0 && n_count > 0 && n_back_to_back_apb > 0 && n_unmapped > 0 && n_matches > 0)
       $display("PASSED");
     else
       $display("FAILED (%0d errors)", errors);

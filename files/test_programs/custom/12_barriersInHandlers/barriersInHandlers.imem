@@ -1,0 +1,155 @@
+// DSB, DMB and ISB inside exception handlers (week 9), and around the
+// exception entries and returns:
+//
+//   1. SVC #1, with a DSB right before it and a DMB right after the return.
+//      Its handler stores, DMB, loads the word back and adds to it, DSB,
+//      stores that, ISB, and returns by BX LR with a DSB and an ISB right
+//      before it.
+//   2. IRQ0 (barriersInHandlers.irqs: when the wait loop's DMB is in
+//      execute the 3rd time), taken in a loop of barriers and hints. Its
+//      handler pushes LR, does an LED store, DSB, an LED load used at once,
+//      ISB, and returns by POP {pc} with a DMB right before it.
+//   3. A UDF #1 (a HardFault), with an ISB right after the return. Its
+//      handler logs the stacked return address, steps past it with an ISB
+//      between the load and the store, and returns with a DSB before BX LR.
+//
+// Each handler stores what it worked out, and main checks its registers
+// and flags are back. Results, from 0x20000000: the pass word (0x600d600d)
+// if main's checks all passed, then SVC's two words (0x04, 0x08), IRQ0's
+// run count and LED value (0x0c, 0x10), the HardFault's run count and
+// stacked address (0x14, 0x18), and main's r5 (0x1c), counted by flag-
+// neutral ADDs that must each run once. barriersInHandlers.results.dmem
+// checks those words.
+
+@00000000
+// Vector_Table:
+00 04 00 20  // .word 0x20000400
+4D 00 00 00  // .word 0x0000004d
+31 01 00 00  // .word 0x00000131
+0F 01 00 00  // .word 0x0000010f
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+C3 00 00 00  // .word 0x000000c3
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+31 01 00 00  // .word 0x00000131
+31 01 00 00  // .word 0x00000131
+E9 00 00 00  // .word 0x000000e9
+31 01 00 00  // .word 0x00000131
+31 01 00 00  // .word 0x00000131
+// __program_start:
+20 24        // movs  r4, #32
+24 06        // lsls  r4, r4, #24
+00 20        // movs  r0, #0
+20 60        // str   r0, [r4, #0]
+E0 60        // str   r0, [r4, #12]
+60 61        // str   r0, [r4, #20]
+00 25        // movs  r5, #0
+01 21        // movs  r1, #1
+88 46        // mov   r8, r1
+00 26        // movs  r6, #0
+5A 20        // movs  r0, #90
+A5 23        // movs  r3, #165
+98 42        // cmp   r0, r3
+BF F3 4F 8F  // dsb   sy
+01 DF        // svc   1
+BF F3 5F 8F  // dmb   sy
+45 44        // add   r5, r8
+04 D5        // bpl.n 7e <bad1>
+03 D2        // bcs.n 7e <bad1>
+5A 28        // cmp   r0, #90
+01 D1        // bne.n 7e <bad1>
+A5 2B        // cmp   r3, #165
+00 D0        // beq.n 80 <ok1>
+// bad1:
+01 36        // adds  r6, #1
+// ok1:
+C8 27        // movs  r7, #200
+// loop2:
+10 BF        // yield
+// dmb_irq0:
+BF F3 5F 8F  // dmb   sy
+BF F3 6F 8F  // isb   sy
+30 BF        // wfi
+BF F3 4F 8F  // dsb   sy
+E0 68        // ldr   r0, [r4, #12]
+00 28        // cmp   r0, #0
+02 D1        // bne.n 9e <woke2>
+01 3F        // subs  r7, #1
+F2 D1        // bne.n 82 <loop2>
+01 36        // adds  r6, #1
+// woke2:
+45 44        // add   r5, r8
+77 22        // movs  r2, #119
+92 42        // cmp   r2, r2
+// udf_1:
+01 DE        // udf   #1
+BF F3 6F 8F  // isb   sy
+45 44        // add   r5, r8
+02 D1        // bne.n b4 <bad3>
+01 D3        // bcc.n b4 <bad3>
+77 2A        // cmp   r2, #119
+00 D0        // beq.n b6 <ok3>
+// bad3:
+01 36        // adds  r6, #1
+// ok3:
+E5 61        // str   r5, [r4, #28]
+00 2E        // cmp   r6, #0
+01 D1        // bne.n c0 <fail>
+1A 48        // ldr   r0, [pc, #104]
+20 60        // str   r0, [r4, #0]
+// fail:
+00 DE        // udf   #0
+// SVC_Handler:
+31 21        // movs  r1, #49
+61 60        // str   r1, [r4, #4]
+BF F3 5F 8F  // dmb   sy
+62 68        // ldr   r2, [r4, #4]
+10 32        // adds  r2, #16
+BF F3 4F 8F  // dsb   sy
+A2 60        // str   r2, [r4, #8]
+BF F3 6F 8F  // isb   sy
+A1 68        // ldr   r1, [r4, #8]
+89 18        // adds  r1, r1, r2
+61 60        // str   r1, [r4, #4]
+BF F3 4F 8F  // dsb   sy
+BF F3 6F 8F  // isb   sy
+70 47        // bx    lr
+// IRQ0_Handler:
+00 B5        // push  {lr}
+E0 68        // ldr   r0, [r4, #12]
+01 30        // adds  r0, #1
+E0 60        // str   r0, [r4, #12]
+0E 4A        // ldr   r2, [pc, #56]
+2B 21        // movs  r1, #43
+11 60        // str   r1, [r2, #0]
+BF F3 4F 8F  // dsb   sy
+13 68        // ldr   r3, [r2, #0]
+10 33        // adds  r3, #16
+BF F3 6F 8F  // isb   sy
+23 61        // str   r3, [r4, #16]
+00 21        // movs  r1, #0
+11 60        // str   r1, [r2, #0]
+BF F3 5F 8F  // dmb   sy
+00 BD        // pop   {pc}
+// HardFault_Handler:
+60 69        // ldr   r0, [r4, #20]
+01 30        // adds  r0, #1
+60 61        // str   r0, [r4, #20]
+06 99        // ldr   r1, [sp, #24]
+A1 61        // str   r1, [r4, #24]
+02 31        // adds  r1, #2
+BF F3 6F 8F  // isb   sy
+06 91        // str   r1, [sp, #24]
+BF F3 4F 8F  // dsb   sy
+70 47        // bx    lr
+00 00        // .short 0x0000
+0D 60 0D 60  // .word 0x600d600d
+00 10 00 40  // .word 0x40001000
+// Default_Handler:
+00 DE        // udf   #0

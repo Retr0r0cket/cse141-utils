@@ -28,7 +28,7 @@ def body(path, drop_normal=False):
 
 
 def main():
-    ok, bad = 0, []
+    ok, bad, skipped = 0, [], []
     for d in sorted(glob.glob(os.path.join(ROOT, 'test_programs', '*', '[0-9]*_*/'))):
         if '/stress/' in d:
             continue
@@ -37,8 +37,18 @@ def main():
         if not (os.path.exists(base + '.imem') and os.path.exists(base + '.pcs')):
             continue
         m = iss.load_program(base)
+        # A program whose expected files were made with COUNT read as 0 (its .pcs says so,
+        # e.g. custom/21_mulStalls: its PCs don't depend on COUNT) is checked the same way.
+        # Any other program that reads COUNT still fails: its result depends on timing.
+        with open(base + '.pcs') as f:
+            if 'COUNT read as 0' in f.read(2000):
+                m.counter = lambda machine: 0
         try:
             m.run()
+        except iss.Unmodeled as e:
+            # It takes an exception, or runs CPS/MRS/MSR: the model has neither
+            skipped.append(f'{os.path.relpath(d, ROOT)}: {e}')
+            continue
         except iss.Unpredictable as e:
             bad.append(f'{d}: {e}')
             continue
@@ -55,9 +65,12 @@ def main():
             bad.append(f'{os.path.relpath(d, ROOT)}: {", ".join(diffs)} differ')
         else:
             ok += 1
+    for s in skipped:
+        print('SKIP', s)
     for b in bad:
         print('FAIL', b)
-    print(f'golden model: {ok} programs agree with their expected files, {len(bad)} differ')
+    print(f'golden model: {ok} programs agree with their expected files, {len(bad)} differ, '
+          f'{len(skipped)} skipped (exceptions, which the model doesn\'t have)')
     sys.exit(1 if bad else 0)
 
 

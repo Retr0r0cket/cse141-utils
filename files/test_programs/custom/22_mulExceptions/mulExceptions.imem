@@ -1,0 +1,192 @@
+// MULS and exceptions (week 9):
+//
+//   1. An SVC whose handler multiplies the stacked r0 and r1 (each loaded
+//      just ahead of its MUL), squares that with a MUL just behind, and then
+//      clears r0-r3 and sets Z with a MUL of its own. The instruction the SVC
+//      returns to is a MULS on r0 and r1, which the return has just restored:
+//      a MUL right after an exception return. C and V (both 1 before the SVC)
+//      must be kept through the SVC and the MUL, and N and Z must be the MUL's.
+//   2. IRQ0 and IRQ2 raised around a chain of MULs (mulExceptions.irqs):
+//        - while an independent MUL is in execute (raised at the instruction
+//          before it: m1);
+//        - the cycle after a MUL is in execute (m2);
+//        - while a MUL waits for its Rdm, made just ahead (m3);
+//        - a cycle later than that (m4);
+//        - right after m5, whose result m6 squares: m6 runs right after the
+//          return, on a register a MUL wrote before the exception;
+//        - at a MUL in a counted loop, its 3rd time, held for 3 cycles (lm);
+//        - at a MUL with a dependent MUL behind it, held for 4 cycles (m7).
+//      Every MUL in main changes its Rdm, so a MUL that ran twice, or not at
+//      all, or whose result the entry stacked stale, shows up in the final
+//      registers. Both handlers multiply too (an accumulator in SRAM,
+//      acc = (3 * acc + 1)^2, from a load just ahead), set Z and N with a MUL,
+//      and clear r0-r3 and r12, which the returns must restore.
+//
+// The flag-neutral ADDs in main (ADD r5, r8) must each run once. Results,
+// from 0x20000000: the pass word (0x600d600d) if main's flag checks all
+// passed, the SVC handler's (A * B)^2 (0x04), main's A * B after the SVC
+// (0x08), the ADDs' count (0x0c), IRQ0's and IRQ2's runs (0x10, 0x14), the
+// handlers' accumulator (0x18), and r0-r3 at the end of 2 (0x1c-0x28).
+// mulExceptions.results.dmem checks those words (tools/custom_expected.py
+// works them out). Where an interrupt lands depends on timing, but nothing
+// here does, so it passes with any memory waits.
+
+@00000000
+// Vector_Table:
+00 04 00 20  // .word 0x20000400
+4D 00 00 00  // .word 0x0000004d
+39 01 00 00  // .word 0x00000139
+39 01 00 00  // .word 0x00000139
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+D9 00 00 00  // .word 0x000000d9
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+39 01 00 00  // .word 0x00000139
+39 01 00 00  // .word 0x00000139
+EF 00 00 00  // .word 0x000000ef
+39 01 00 00  // .word 0x00000139
+F9 00 00 00  // .word 0x000000f9
+// __program_start:
+20 24        // movs  r4, #32
+24 06        // lsls  r4, r4, #24
+00 20        // movs  r0, #0
+20 60        // str   r0, [r4, #0]
+20 61        // str   r0, [r4, #16]
+60 61        // str   r0, [r4, #20]
+01 20        // movs  r0, #1
+A0 61        // str   r0, [r4, #24]
+00 25        // movs  r5, #0
+01 21        // movs  r1, #1
+88 46        // mov   r8, r1
+00 26        // movs  r6, #0
+2F 48        // ldr   r0, [pc, #188]
+30 49        // ldr   r1, [pc, #192]
+01 23        // movs  r3, #1
+DB 07        // lsls  r3, r3, #31
+DB 18        // adds  r3, r3, r3
+01 DF        // svc   1
+// svc_ret:
+48 43        // muls  r0, r1
+45 44        // add   r5, r8
+06 D3        // bcc.n 84 <bad1>
+05 D7        // bvc.n 84 <bad1>
+04 D4        // bmi.n 84 <bad1>
+03 D0        // beq.n 84 <bad1>
+A0 60        // str   r0, [r4, #8]
+2A 4A        // ldr   r2, [pc, #168]
+91 42        // cmp   r1, r2
+00 D0        // beq.n 86 <ok1>
+// bad1:
+01 36        // adds  r6, #1
+// ok1:
+29 48        // ldr   r0, [pc, #164]
+27 49        // ldr   r1, [pc, #156]
+26 4A        // ldr   r2, [pc, #152]
+03 23        // movs  r3, #3
+01 27        // movs  r7, #1
+FF 07        // lsls  r7, r7, #31
+FF 19        // adds  r7, r7, r7
+// pre_m1:
+45 44        // add   r5, r8
+// m1:
+48 43        // muls  r0, r1
+// m2:
+51 43        // muls  r1, r2
+45 44        // add   r5, r8
+// pre_m3:
+43 44        // add   r3, r8
+// m3:
+43 43        // muls  r3, r0
+45 44        // add   r5, r8
+// pre_m4:
+43 44        // add   r3, r8
+// m4:
+5A 43        // muls  r2, r3
+// m5:
+48 43        // muls  r0, r1
+// m6:
+40 43        // muls  r0, r0
+45 44        // add   r5, r8
+01 D3        // bcc.n b2 <bad2>
+00 D7        // bvc.n b2 <bad2>
+00 E0        // b.n   b4 <ok2>
+// bad2:
+01 36        // adds  r6, #1
+// ok2:
+04 27        // movs  r7, #4
+// lm:
+59 43        // muls  r1, r3
+01 3F        // subs  r7, #1
+FC D1        // bne.n b6 <lm>
+45 44        // add   r5, r8
+// m7:
+42 43        // muls  r2, r0
+// m8:
+52 43        // muls  r2, r2
+45 44        // add   r5, r8
+E0 61        // str   r0, [r4, #28]
+21 62        // str   r1, [r4, #32]
+62 62        // str   r2, [r4, #36]
+A3 62        // str   r3, [r4, #40]
+E5 60        // str   r5, [r4, #12]
+00 2E        // cmp   r6, #0
+01 D1        // bne.n d6 <fail>
+17 48        // ldr   r0, [pc, #92]
+20 60        // str   r0, [r4, #0]
+// fail:
+00 DE        // udf   #0
+// SVC_Handler:
+00 98        // ldr   r0, [sp, #0]
+01 99        // ldr   r1, [sp, #4]
+41 43        // muls  r1, r0
+49 43        // muls  r1, r1
+61 60        // str   r1, [r4, #4]
+00 20        // movs  r0, #0
+00 22        // movs  r2, #0
+00 23        // movs  r3, #0
+48 43        // muls  r0, r1
+00 21        // movs  r1, #0
+70 47        // bx    lr
+// IRQ0_Handler:
+00 B5        // push  {lr}
+20 69        // ldr   r0, [r4, #16]
+01 30        // adds  r0, #1
+20 61        // str   r0, [r4, #16]
+03 E0        // b.n   100 <irq_mul>
+// IRQ2_Handler:
+00 B5        // push  {lr}
+60 69        // ldr   r0, [r4, #20]
+01 30        // adds  r0, #1
+60 61        // str   r0, [r4, #20]
+// irq_mul:
+03 22        // movs  r2, #3
+A1 69        // ldr   r1, [r4, #24]
+51 43        // muls  r1, r2
+01 31        // adds  r1, #1
+49 43        // muls  r1, r1
+A1 61        // str   r1, [r4, #24]
+01 20        // movs  r0, #1
+C0 07        // lsls  r0, r0, #31
+40 43        // muls  r0, r0
+08 4B        // ldr   r3, [pc, #32]
+5B 43        // muls  r3, r3
+00 22        // movs  r2, #0
+94 46        // mov   ip, r2
+00 20        // movs  r0, #0
+00 21        // movs  r1, #0
+00 23        // movs  r3, #0
+00 BD        // pop   {pc}
+00 00        // .short 0x0000
+78 56 34 12  // .word 0x12345678
+F1 DE BC 9A  // .word 0x9abcdef1
+01 00 01 00  // .word 0x00010001
+0D 60 0D 60  // .word 0x600d600d
+01 00 00 80  // .word 0x80000001
+// Default_Handler:
+00 DE        // udf   #0

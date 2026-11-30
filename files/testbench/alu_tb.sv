@@ -4,7 +4,8 @@
 // Checks the ALU (rtl/execute/arithmetic_logic_unit.sv) against a model written from ARM's own definitions
 // (AddWithCarry, Shift_C), for every function and its variations: every pair of edge
 // values, then random pairs, with the carry in both ways and, for shifts, every amount from
-// 0 to 255. The shifts' factors come from decode's shift_factor_generator, as in the core.
+// 0 to 255. The shifts' factors come from decode's shift_factor_generator, as in the core,
+// and so do MUL's (the left shifter, times B).
 //
 //   just test alu_tb
 
@@ -16,6 +17,7 @@ module alu_tb;
   shift_factors_t shift;
   logic [31:0]    a, b;
   logic           carry_flag;
+  logic           is_mul;
   logic [31:0]    fast_result, shift_result, result;
   logic           carry, carry_we, overflow, overflow_we;
 
@@ -27,13 +29,13 @@ module alu_tb;
   assign result = fast_result | shift_result;
 
   shift_factor_generator factors (
-    .is_ror_i  (fn.sel_shr_lo), .is_arithmetic_i(fn.alu_signed), .amount_i(b[7:0]), .a_sign_i(a[31]),
+    .is_ror_i  (fn.sel_shr_lo), .is_arithmetic_i(fn.alu_signed), .is_mul_i(is_mul), .b_i(b), .a_sign_i(a[31]),
     .factors_o (shift)
   );
 
   // ---- the model -----------------------------------------------------------------------
   typedef enum {ADD, SUB, ADC, SBC, AND, BIC, ORR, EOR, MOV, MVN,
-                LSL, LSR, ASR, ROR, SXTH, SXTB, UXTH, UXTB, REV, REV16, REVSH} op_e;
+                LSL, LSR, ASR, ROR, SXTH, SXTB, UXTH, UXTB, REV, REV16, REVSH, MUL} op_e;
 
   function automatic alu_fn_t fn_of(op_e op);
     case (op)
@@ -57,6 +59,7 @@ module alu_tb;
       UXTB:  return fn_ext(1'b0, 1'b0);
       REV:   return fn_rev(1'b0, 1'b0);
       REV16: return fn_rev(1'b1, 1'b0);
+      MUL:   return fn_lsl();              // the left shifter, with shift_factor_generator's is_mul
       default: return fn_rev(1'b1, 1'b1);  // REVSH
     endcase
   endfunction
@@ -96,7 +99,7 @@ module alu_tb;
     logic        want_c, want_cwe, want_v, want_vwe;
     logic [33:0] awc;
     logic [32:0] sc;
-    fn = fn_of(op); a = x; b = y; carry_flag = cin;
+    fn = fn_of(op); is_mul = (op == MUL); a = x; b = y; carry_flag = cin;
     #1;
     want_cwe = 0; want_vwe = 0; want_c = 'x; want_v = 'x;
     case (op)
@@ -119,6 +122,7 @@ module alu_tb;
       UXTH:  want = {16'd0, y[15:0]};
       UXTB:  want = {24'd0, y[7:0]};
       REV:   want = {y[7:0], y[15:8], y[23:16], y[31:24]};
+      MUL:   want = x * y;                   // the low word; C and V unchanged
       REV16: want = {y[23:16], y[31:24], y[7:0], y[15:8]};
       default: want = {{16{y[7]}}, y[7:0], y[15:8]};  // REVSH
     endcase
@@ -138,7 +142,7 @@ module alu_tb;
 
   op_e op;
   initial begin
-    for (int o = 0; o <= REVSH; o++) begin
+    for (int o = 0; o <= MUL; o++) begin
       op = op_e'(o);
       for (int cin = 0; cin < 2; cin++) begin
         if (op == LSL || op == LSR || op == ASR || op == ROR) begin

@@ -1,0 +1,12 @@
+// In the order of mulExceptions.s's part 2: IRQ0 high while m1 is in execute; IRQ2
+// the cycle after m2; IRQ0 while m3 waits for r3; IRQ2 a cycle after that, at m4;
+// IRQ0 after m5, so m6 runs right after the return; IRQ2 at the loop's MUL, its 3rd
+// time, for 3 cycles; IRQ0 at m7, for 4 cycles.
+// (Addresses from the ELF's symbols: tools/custom_expected.py rebuilds this file.)
+irq0 at pc 0x00000094
+irq2 at pc 0x00000098
+irq0 at pc 0x0000009c
+irq2 at pc 0x000000a2 delay 1
+irq0 at pc 0x000000a6
+irq2 at pc 0x000000b6 nth 3 for 3
+irq0 at pc 0x000000be for 4

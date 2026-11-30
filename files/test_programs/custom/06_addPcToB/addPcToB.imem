@@ -3,15 +3,37 @@
 // Each udf (a halt) is somewhere that must never run.
 //
 // When it halts, DMEM holds 0x0000002a at 0x20000000.
+// Week 8: the vector table comes first (tools/thumb_asm.py), and the program starts at 0x50.
 @00000000
+00 04 00 20  // .word 0x20000400  (SP at reset)
+51 00 00 00  // .word 0x00000051  (Reset)
+4D 00 00 00  // .word 0x0000004d  (vector 2)
+4D 00 00 00  // .word 0x0000004d  (vector 3)
+4D 00 00 00  // .word 0x0000004d  (vector 4)
+4D 00 00 00  // .word 0x0000004d  (vector 5)
+4D 00 00 00  // .word 0x0000004d  (vector 6)
+4D 00 00 00  // .word 0x0000004d  (vector 7)
+4D 00 00 00  // .word 0x0000004d  (vector 8)
+4D 00 00 00  // .word 0x0000004d  (vector 9)
+4D 00 00 00  // .word 0x0000004d  (vector 10)
+4D 00 00 00  // .word 0x0000004d  (vector 11)
+4D 00 00 00  // .word 0x0000004d  (vector 12)
+4D 00 00 00  // .word 0x0000004d  (vector 13)
+4D 00 00 00  // .word 0x0000004d  (vector 14)
+4D 00 00 00  // .word 0x0000004d  (vector 15)
+4D 00 00 00  // .word 0x0000004d  (vector 16)
+4D 00 00 00  // .word 0x0000004d  (vector 17)
+4D 00 00 00  // .word 0x0000004d  (vector 18)
+00 DE        // 004c: udf    #0   (every unexpected exception lands here)
+00 BF        // 004e: nop    (align)
 00 22        // movs  r2, #0
-97 44        // add   pc, r2          @ PC reads as 0x06: jump to the B
-00 DE        // udf   #0              @ 0x04: skipped
-00 E0        // b     good            @ 0x06
-00 DE        // udf   #0              @ 0x08: must never run
+97 44        // add   pc, r2  (PC reads as 0x56: jump to the B)
+00 DE        // udf   #0  (0x54: skipped)
+00 E0        // b     good  (0x56)
+00 DE        // udf   #0  (0x58: must never run)
 // good:
 20 20        // movs  r0, #32
-00 06        // lsls  r0, r0, #24     @ r0 = 0x20000000
+00 06        // lsls  r0, r0, #24  (r0 = 0x20000000)
 2A 21        // movs  r1, #42
 01 60        // str   r1, [r0, #0]
 00 DE        // udf   #0

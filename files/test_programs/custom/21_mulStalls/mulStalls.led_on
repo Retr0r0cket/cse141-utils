@@ -1,0 +1,4 @@
+// LED 0 must come on (at any cycle): the program writes it with 1 only if every
+// case took exactly its cycles (the CYC values in mulStalls.s, candidate 1's at zero
+// waits). Checked only without waits (the AHB-Lite suite skips .led_on with waits).
+0 1000000 0

@@ -1,0 +1,213 @@
+// Interrupts raised right at a hint or a barrier (week 9). irqAtHints.irqs
+// raises IRQ0 or IRQ2 the cycle after each of these is in execute (or 1 or
+// 2 cycles later, as the instructions after it arrive):
+//
+//    1-4  WFI (at it, and 1 and 2 cycles after; and at the instruction
+//         just before it)
+//    5-9  WFE, SEV, YIELD, NOP, an unallocated hint (0xbf70)
+//  10-14  DMB, DSB, and ISB (at it, and 1 and 2 cycles after)
+//     15  a WFI that's the target of a taken branch
+//     16  IRQ0 and IRQ2 at once, at a WFI: both handlers run, IRQ0 first
+//     17  CPSID I; WFI; ...: IRQ0 at the WFI stays pending (no handler
+//         runs while PRIMASK is set: checked), and is taken after CPSIE I
+//         and an ISB (the usual way to sleep with interrupts masked)
+//
+// Each case is ADD; the hint or barrier; ADD; then a wait for the
+// handler. The ADDs (flag-neutral, into r5) must each run once, wherever
+// the interrupt lands and whichever instruction it returns to. The
+// handlers count their runs: all of them at 0x20000004, IRQ0's at 0x08,
+// IRQ2's at 0x0c (18 in all, 9 each). Main stores r5 (0x10: 34), the
+// runs it saw in case 17 while masked (0x14: 17, so none new), and the
+// waits that timed out (0x18: 0), then the pass word 0x600d600d at
+// 0x20000000 if all are right.
+// None of it depends on timing: irqAtHints.results.dmem checks them.
+
+@00000000
+// Vector_Table:
+00 04 00 20  // .word 0x20000400
+4D 00 00 00  // .word 0x0000004d
+99 01 00 00  // .word 0x00000199
+99 01 00 00  // .word 0x00000199
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+99 01 00 00  // .word 0x00000199
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+99 01 00 00  // .word 0x00000199
+99 01 00 00  // .word 0x00000199
+7F 01 00 00  // .word 0x0000017f
+99 01 00 00  // .word 0x00000199
+83 01 00 00  // .word 0x00000183
+// __program_start:
+20 24        // movs  r4, #32
+24 06        // lsls  r4, r4, #24
+00 20        // movs  r0, #0
+20 60        // str   r0, [r4, #0]
+60 60        // str   r0, [r4, #4]
+A0 60        // str   r0, [r4, #8]
+E0 60        // str   r0, [r4, #12]
+00 25        // movs  r5, #0
+00 26        // movs  r6, #0
+01 21        // movs  r1, #1
+88 46        // mov   r8, r1
+45 44        // add   r5, r8
+// h01:
+30 BF        // wfi
+45 44        // add   r5, r8
+01 20        // movs  r0, #1
+00 F0 80 F8  // bl    16e <wait>
+// before02:
+45 44        // add   r5, r8
+30 BF        // wfi
+45 44        // add   r5, r8
+02 20        // movs  r0, #2
+00 F0 7A F8  // bl    16e <wait>
+45 44        // add   r5, r8
+// h03:
+30 BF        // wfi
+45 44        // add   r5, r8
+03 20        // movs  r0, #3
+00 F0 74 F8  // bl    16e <wait>
+45 44        // add   r5, r8
+// h04:
+30 BF        // wfi
+45 44        // add   r5, r8
+04 20        // movs  r0, #4
+00 F0 6E F8  // bl    16e <wait>
+45 44        // add   r5, r8
+// h05:
+20 BF        // wfe
+45 44        // add   r5, r8
+05 20        // movs  r0, #5
+00 F0 68 F8  // bl    16e <wait>
+45 44        // add   r5, r8
+// h06:
+40 BF        // sev
+45 44        // add   r5, r8
+06 20        // movs  r0, #6
+00 F0 62 F8  // bl    16e <wait>
+45 44        // add   r5, r8
+// h07:
+10 BF        // yield
+45 44        // add   r5, r8
+07 20        // movs  r0, #7
+00 F0 5C F8  // bl    16e <wait>
+45 44        // add   r5, r8
+// h08:
+00 BF        // nop
+45 44        // add   r5, r8
+08 20        // movs  r0, #8
+00 F0 56 F8  // bl    16e <wait>
+45 44        // add   r5, r8
+// h09:
+70 BF        // nop   {7}
+45 44        // add   r5, r8
+09 20        // movs  r0, #9
+00 F0 50 F8  // bl    16e <wait>
+45 44        // add   r5, r8
+// h10:
+BF F3 5F 8F  // dmb   sy
+45 44        // add   r5, r8
+0A 20        // movs  r0, #10
+00 F0 49 F8  // bl    16e <wait>
+45 44        // add   r5, r8
+// h11:
+BF F3 4F 8F  // dsb   sy
+45 44        // add   r5, r8
+0B 20        // movs  r0, #11
+00 F0 42 F8  // bl    16e <wait>
+45 44        // add   r5, r8
+// h12:
+BF F3 6F 8F  // isb   sy
+45 44        // add   r5, r8
+0C 20        // movs  r0, #12
+00 F0 3B F8  // bl    16e <wait>
+45 44        // add   r5, r8
+// h13:
+BF F3 6F 8F  // isb   sy
+45 44        // add   r5, r8
+0D 20        // movs  r0, #13
+00 F0 34 F8  // bl    16e <wait>
+45 44        // add   r5, r8
+// h14:
+BF F3 6F 8F  // isb   sy
+45 44        // add   r5, r8
+0E 20        // movs  r0, #14
+00 F0 2D F8  // bl    16e <wait>
+45 44        // add   r5, r8
+01 E0        // b.n   11c <h15>
+30 BF        // wfi
+01 DE        // udf   #1
+// h15:
+30 BF        // wfi
+45 44        // add   r5, r8
+0F 20        // movs  r0, #15
+00 F0 24 F8  // bl    16e <wait>
+45 44        // add   r5, r8
+// h16:
+30 BF        // wfi
+45 44        // add   r5, r8
+11 20        // movs  r0, #17
+00 F0 1E F8  // bl    16e <wait>
+72 B6        // cpsid i
+45 44        // add   r5, r8
+// h17:
+30 BF        // wfi
+45 44        // add   r5, r8
+14 27        // movs  r7, #20
+// spin17:
+01 3F        // subs  r7, #1
+FD D1        // bne.n 13c <spin17>
+60 68        // ldr   r0, [r4, #4]
+60 61        // str   r0, [r4, #20]
+62 B6        // cpsie i
+BF F3 6F 8F  // isb   sy
+12 20        // movs  r0, #18
+00 F0 0F F8  // bl    16e <wait>
+25 61        // str   r5, [r4, #16]
+A6 61        // str   r6, [r4, #24]
+22 2D        // cmp   r5, #34
+09 D1        // bne.n 16c <fail>
+00 2E        // cmp   r6, #0
+07 D1        // bne.n 16c <fail>
+60 69        // ldr   r0, [r4, #20]
+11 28        // cmp   r0, #17
+04 D1        // bne.n 16c <fail>
+60 68        // ldr   r0, [r4, #4]
+12 28        // cmp   r0, #18
+01 D1        // bne.n 16c <fail>
+0A 48        // ldr   r0, [pc, #40]
+20 60        // str   r0, [r4, #0]
+// fail:
+00 DE        // udf   #0
+// wait:
+C8 22        // movs  r2, #200
+61 68        // ldr   r1, [r4, #4]
+81 42        // cmp   r1, r0
+02 D2        // bcs.n 17c <wait+0xe>
+01 3A        // subs  r2, #1
+FA D1        // bne.n 170 <wait+0x2>
+01 36        // adds  r6, #1
+70 47        // bx    lr
+// IRQ0_Handler:
+08 21        // movs  r1, #8
+00 E0        // b.n   184 <note>
+// IRQ2_Handler:
+0C 21        // movs  r1, #12
+// note:
+60 68        // ldr   r0, [r4, #4]
+01 30        // adds  r0, #1
+60 60        // str   r0, [r4, #4]
+60 58        // ldr   r0, [r4, r1]
+01 30        // adds  r0, #1
+60 50        // str   r0, [r4, r1]
+70 47        // bx    lr
+00 00        // .short 0x0000
+0D 60 0D 60  // .word 0x600d600d
+// Default_Handler:
+00 DE        // udf   #0

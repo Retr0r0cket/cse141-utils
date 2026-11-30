@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
 """Differential testing: random programs, run on two cores, which must agree exactly.
 
-    fuzz_cores.py --ref <repo> [--dut <repo>] [--count N] [--seed S] [--keep DIR]
+    fuzz_cores.py --ref <repo> [--dut <repo>] [--count N] [--seed S] [--keep DIR] [--no-muls | --no-week9]
 
 Each program is random but always halts: forward branches anywhere (conditional and not),
 backward branches only as counted loops (nested two deep), BL calls to subroutines that return
-with BX LR, loads and stores to a block of SRAM, and NOPs to land branches in either halfword
-of a word (and BLs across two words). A halt (udf #0) follows every unconditional branch and
-sits in every skipped stretch, so running anything off the right path stops the program early.
+with BX LR, loads and stores to a block of SRAM, MULS (week 9; --no-muls leaves it out), hints
+(any bfX0) and barriers (DMB, DSB, ISB, any option) among the other instructions, and hints to
+land branches in either halfword of a word (and BLs across two words). --no-week9 leaves out
+MULS, barriers and every hint but NOP: the programs from before week 9, seed for seed. A halt (udf #0) follows
+every unconditional branch and sits in every skipped stretch, so running anything off the right
+path stops the program early.
 At the end every register is stored, so the final memory holds the whole machine state.
 
 Both cores run every program in RTL simulation (program_tb, built once per core), or the DUT
@@ -23,6 +26,9 @@ import re
 import shutil
 import subprocess
 import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from thumb_asm import CODE_BASE, vector_table_lines   # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = [0, 1, 2, 3, 4]          # registers the random code works on
@@ -44,6 +50,12 @@ def lsrs_imm(rd, rm, n): return 0x0800 | n << 6 | rm << 3 | rd
 def asrs_imm(rd, rm, n): return 0x1000 | n << 6 | rm << 3 | rd
 def str_imm(rt, rn, k): return 0x6000 | k << 6 | rn << 3 | rt
 def ldr_imm(rt, rn, k): return 0x6800 | k << 6 | rn << 3 | rt
+def hint(k):            return 0xBF00 | k << 4          # NOP, YIELD, WFE, WFI, SEV, unallocated
+BARRIER = {'dsb': 0b0100, 'dmb': 0b0101, 'isb': 0b0110}
+def barrier(name, option): return 0xF3BF, 0x8F00 | BARRIER[name] << 4 | option   # 32 bits
+def muls(rdm, rn):      return 0x4340 | rn << 3 | rdm   # MULS Rdm, Rn, Rdm
+MULS = True             # --no-muls: leave MULS out (a week 9 core without it)
+WEEK9 = True            # --no-week9: no MULS, barriers or hints but NOP (a core from before week 9)
 NOP, HALT, BX_LR = 0xBF00, 0xDE00, 0x4770
 DP = {'ands': 0, 'eors': 1, 'lsls': 2, 'lsrs': 3, 'asrs': 4, 'adcs': 5, 'sbcs': 6, 'rors': 7,
       'tst': 8, 'rsbs': 9, 'cmp': 10, 'cmn': 11, 'orrs': 12, 'bics': 14, 'mvns': 15}
@@ -73,13 +85,13 @@ class Program:
         self.items.append(('bl', label))
 
     def resolve(self):
-        addr, labels = 0, {}
+        addr, labels = CODE_BASE, {}
         for it in self.items:
             if it[0] == 'label':
                 labels[it[1]] = addr
             else:
                 addr += 4 if it[0] == 'bl' else 2
-        out, addr = [], 0
+        out, addr = [], CODE_BASE
         for it in self.items:
             if it[0] == 'label':
                 out.append((None, None, f'{it[1]}:'))
@@ -109,7 +121,7 @@ class Program:
         return out
 
     def imem(self, header):
-        lines = [f'// {line}' for line in header] + ['@00000000']
+        lines = [f'// {line}' for line in header] + vector_table_lines()
         for addr, value, text in self.resolve():
             if addr is None:
                 lines.append(f'// {text}')
@@ -127,7 +139,7 @@ COND = ['eq', 'ne', 'cs', 'cc', 'mi', 'pl', 'vs', 'vc', 'hi', 'ls', 'ge', 'lt', 
 def gen_op(p, rng, data=DATA):
     """One random instruction on the data registers (sets flags, mostly)."""
     rd, rn, rm = rng.choice(data), rng.choice(data), rng.choice(data)
-    kind = rng.randrange(12)
+    kind = rng.randrange(12 if not WEEK9 else 15 if MULS else 14)
     if kind == 0:   p.emit(movs_imm(rd, rng.randrange(256)), f'movs   r{rd}, #...')
     elif kind == 1: p.emit(adds_imm(rd, rng.randrange(256)), f'adds   r{rd}, #...')
     elif kind == 2: p.emit(subs_imm(rd, rng.randrange(256)), f'subs   r{rd}, #...')
@@ -150,15 +162,29 @@ def gen_op(p, rng, data=DATA):
     elif kind == 10:
         k = rng.randrange(16)
         p.emit(str_imm(rd, R_BASE, k), f'str    r{rd}, [r6, #{4 * k}]')
-    else:
+    elif kind == 11:
         k = rng.randrange(16)
         p.emit(ldr_imm(rd, R_BASE, k), f'ldr    r{rd}, [r6, #{4 * k}]')
+    elif kind == 12:
+        k = rng.randrange(16)
+        p.emit(hint(k), f'hint   #{k}')
+    elif kind == 14:
+        # Any of the data registers, so Rn, Rdm or both are made 1, 2, 3 ... ahead (or by a
+        # load), and the product, N and Z are used by whatever comes next.
+        p.emit(muls(rd, rn), f'muls   r{rd}, r{rn}, r{rd}')
+    else:
+        name, option = rng.choice(list(BARRIER)), rng.randrange(16)
+        first, second = barrier(name, option)
+        p.emit(first, f'{name}    #{option}')
+        p.emit(second, '')
 
 
 def gen_pad(p, rng):
-    """0 or 1 NOP, so what follows lands in either half of a word."""
+    """0 or 1 hint, so what follows lands in either half of a word: NOP half the time, any
+    hint bfX0 otherwise (all NOPs on this core). Only NOPs with --no-week9."""
     if rng.random() < 0.5:
-        p.emit(NOP, 'nop')
+        k = 0 if not WEEK9 or rng.random() < 0.5 else rng.randrange(16)
+        p.emit(hint(k), 'nop' if k == 0 else f'hint   #{k}')
 
 
 def gen_straight(p, rng, n):
@@ -286,7 +312,7 @@ def run(exe, prog_dir, name, cwd, runs=1):
             continue
         f = line.split()
         pc = f[2].lower()
-        if not started and pc != 'pc=00000000':
+        if not started and pc == 'pc=ffffffff':   # until the first instruction (at the reset vector)
             continue
         started = True
         if pc == 'pc=ffffffff' or pc == last:
@@ -317,12 +343,20 @@ def main():
     ap.add_argument('--dut', default=ROOT, help='the core under test (default: this repository)')
     ap.add_argument('--dut-exe', help='a simulator already built for the DUT, e.g. the netlist\'s '
                     '(build/synth-fpga/program_tb_synth, after just test-programs-synth-mac)')
+    old = ap.add_mutually_exclusive_group()
+    old.add_argument('--no-muls', action='store_true', help='leave MULS out (a week 9 core without '
+                     'MUL; hints and barriers stay)')
+    old.add_argument('--no-week9', action='store_true', help='leave out MULS, barriers and every '
+                     'hint but NOP (a core from before week 9: the same programs, seed for seed)')
     ap.add_argument('--count', type=int, default=100)
     ap.add_argument('--seed', type=int, default=1)
     ap.add_argument('--runs', type=int, default=1, help='runs per program (resets between, as test-program-restart)')
     ap.add_argument('--keep', default=os.path.join(ROOT, 'build', 'fuzz'), help='where programs and outputs go')
     args = ap.parse_args()
 
+    global MULS, WEEK9
+    MULS = not (args.no_muls or args.no_week9)
+    WEEK9 = not args.no_week9
     work = os.path.abspath(args.keep)
     shutil.rmtree(work, ignore_errors=True)
     progs = os.path.join(work, 'programs')

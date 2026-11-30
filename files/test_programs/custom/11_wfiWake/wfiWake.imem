@@ -1,0 +1,169 @@
+// WFI and WFE in wait loops that an interrupt ends (week 9). This core
+// has no sleep and no event register, so WFI and WFE do nothing (ARMv6-M
+// allows that: B1.5.18-19), and a wait loop spins until the handler sets
+// its flag. Four loops, each with a timeout so a missed interrupt still
+// ends the run (and fails it):
+//
+//   1. WFI until IRQ0, a pulse (wfiWake.irqs) when wfi_irq0 is in execute
+//      the 4th time.
+//   2. SEV, then WFE until IRQ2, raised 10 cycles after wfe_irq2 is in
+//      execute the 2nd time, and held until its handler starts.
+//   3. WFI and YIELD until SysTick (reload 255, TICKINT): its handler
+//      turns SysTick off.
+//   4. WFE until the counter's IRQ1 (COMPARE = COUNT + 60, ENABLE): its
+//      handler clears MATCH and ENABLE, then a DSB, so the write is done
+//      before the return (ARM AN321, 4.9) and the line doesn't take it
+//      again.
+//
+// Each handler sets its bit in a flag word (0x20000004: IRQ0 1, IRQ2 2,
+// SysTick 4, IRQ1 8) and counts its runs (0x20000008, 0x0c, 0x10, 0x14).
+// Main sets a bit in r7 for each loop that saw its flag before its
+// timeout, stores r7 at 0x20000018, and stores 0x600d600d at 0x20000000
+// if all four woke and each handler ran exactly once. None of it depends
+// on timing: wfiWake.results.dmem checks those words.
+
+@00000000
+// Vector_Table:
+00 04 00 20  // .word 0x20000400
+4D 00 00 00  // .word 0x0000004d
+21 01 00 00  // .word 0x00000121
+21 01 00 00  // .word 0x00000121
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+21 01 00 00  // .word 0x00000121
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+21 01 00 00  // .word 0x00000121
+EB 00 00 00  // .word 0x000000eb
+DF 00 00 00  // .word 0x000000df
+F7 00 00 00  // .word 0x000000f7
+E5 00 00 00  // .word 0x000000e5
+// __program_start:
+20 24        // movs  r4, #32
+24 06        // lsls  r4, r4, #24
+00 20        // movs  r0, #0
+20 60        // str   r0, [r4, #0]
+60 60        // str   r0, [r4, #4]
+A0 60        // str   r0, [r4, #8]
+E0 60        // str   r0, [r4, #12]
+20 61        // str   r0, [r4, #16]
+60 61        // str   r0, [r4, #20]
+00 27        // movs  r7, #0
+C8 26        // movs  r6, #200
+// loop1:
+30 BF        // wfi
+60 68        // ldr   r0, [r4, #4]
+40 08        // lsrs  r0, r0, #1
+02 D2        // bcs.n 70 <woke1>
+01 3E        // subs  r6, #1
+F9 D1        // bne.n 62 <loop1>
+00 E0        // b.n   72 <done1>
+// woke1:
+01 37        // adds  r7, #1
+// done1:
+40 BF        // sev
+C8 26        // movs  r6, #200
+// loop2:
+20 BF        // wfe
+60 68        // ldr   r0, [r4, #4]
+80 08        // lsrs  r0, r0, #2
+02 D2        // bcs.n 84 <woke2>
+01 3E        // subs  r6, #1
+F9 D1        // bne.n 76 <loop2>
+00 E0        // b.n   86 <done2>
+// woke2:
+02 37        // adds  r7, #2
+// done2:
+23 4B        // ldr   r3, [pc, #140]
+FF 20        // movs  r0, #255
+58 60        // str   r0, [r3, #4]
+98 60        // str   r0, [r3, #8]
+03 20        // movs  r0, #3
+18 60        // str   r0, [r3, #0]
+C8 26        // movs  r6, #200
+// loop3:
+30 BF        // wfi
+10 BF        // yield
+60 68        // ldr   r0, [r4, #4]
+C0 08        // lsrs  r0, r0, #3
+02 D2        // bcs.n a4 <woke3>
+01 3E        // subs  r6, #1
+F8 D1        // bne.n 94 <loop3>
+00 E0        // b.n   a6 <done3>
+// woke3:
+04 37        // adds  r7, #4
+// done3:
+1C 4B        // ldr   r3, [pc, #112]
+18 68        // ldr   r0, [r3, #0]
+3C 30        // adds  r0, #60
+98 60        // str   r0, [r3, #8]
+01 20        // movs  r0, #1
+D8 60        // str   r0, [r3, #12]
+C8 26        // movs  r6, #200
+// loop4:
+20 BF        // wfe
+60 68        // ldr   r0, [r4, #4]
+00 09        // lsrs  r0, r0, #4
+02 D2        // bcs.n c2 <woke4>
+01 3E        // subs  r6, #1
+F9 D1        // bne.n b4 <loop4>
+00 E0        // b.n   c4 <done4>
+// woke4:
+08 37        // adds  r7, #8
+// done4:
+A7 61        // str   r7, [r4, #24]
+0F 2F        // cmp   r7, #15
+08 D1        // bne.n dc <fail>
+08 21        // movs  r1, #8
+// check:
+60 58        // ldr   r0, [r4, r1]
+01 28        // cmp   r0, #1
+04 D1        // bne.n dc <fail>
+04 31        // adds  r1, #4
+18 29        // cmp   r1, #24
+F9 D1        // bne.n cc <check>
+10 48        // ldr   r0, [pc, #64]
+20 60        // str   r0, [r4, #0]
+// fail:
+00 DE        // udf   #0
+// IRQ0_Handler:
+01 20        // movs  r0, #1
+08 21        // movs  r1, #8
+10 E0        // b.n   106 <note>
+// IRQ2_Handler:
+02 20        // movs  r0, #2
+0C 21        // movs  r1, #12
+0D E0        // b.n   106 <note>
+// SysTick_Handler:
+0A 4A        // ldr   r2, [pc, #40]
+00 23        // movs  r3, #0
+13 60        // str   r3, [r2, #0]
+04 20        // movs  r0, #4
+10 21        // movs  r1, #16
+07 E0        // b.n   106 <note>
+// IRQ1_Handler:
+08 4A        // ldr   r2, [pc, #32]
+02 23        // movs  r3, #2
+D3 60        // str   r3, [r2, #12]
+BF F3 4F 8F  // dsb   sy
+08 20        // movs  r0, #8
+14 21        // movs  r1, #20
+FF E7        // b.n   106 <note>
+// note:
+62 68        // ldr   r2, [r4, #4]
+02 43        // orrs  r2, r0
+62 60        // str   r2, [r4, #4]
+62 58        // ldr   r2, [r4, r1]
+01 32        // adds  r2, #1
+62 50        // str   r2, [r4, r1]
+70 47        // bx    lr
+10 E0 00 E0  // .word 0xe000e010
+00 20 00 40  // .word 0x40002000
+0D 60 0D 60  // .word 0x600d600d
+// Default_Handler:
+00 DE        // udf   #0

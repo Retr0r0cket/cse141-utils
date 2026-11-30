@@ -1,9 +1,20 @@
 #!/usr/bin/env python3
 """A golden model: an instruction-set simulator for the ARMv6-M Thumb instructions in scope
 (weeks 3 to 7: week 7 adds the stack: PUSH, POP, LDM, STM, the SP-relative forms, and
-STR/STRH/STRB with a register offset), written from the architecture's rules, not from our
-RTL, so a test checked against it doesn't share a core's mistakes. SP starts at 0x2000_0400,
-as the core resets it.
+STR/STRH/STRB with a register offset; week 9 adds MULS, the hints and the barriers), written
+from the architecture's rules, not from our RTL, so a test checked against it doesn't share a
+core's mistakes. It resets as week 8's core does, SP and PC from the vector table's first two
+words (it doesn't model exceptions: a program that takes one stops with an error).
+
+Week 9 (ARMv6-M A6.7.44, A5.2.5, A5.3.4):
+  MULS Rdm, Rn, Rdm   Rdm = (Rn * Rdm)[31:0]; N and Z from the result, C and V unchanged
+  hints bfX0          NOP, YIELD, WFE, WFI, SEV and the unallocated hints bf50-bff0: all
+                      NOPs (a core with no sleep or event hardware may do nothing for each)
+  bfXY, Y != 0        IT, which ARMv6-M doesn't have: undefined (a HardFault, Unmodeled)
+  DMB, DSB, ISB       f3bf 8f5x, 8f4x, 8f6x, any option x: NOPs to this model (nothing is
+                      reordered, and ISB's refetch can't be seen in the results). Counted
+                      once, at the first halfword, like BL.
+  f3bf 8f0x-8f3x, 8f7x-8ffx   the rest of the miscellaneous-control group: undefined
 
     thumb_iss.py <program> [--out DIR]      run <program>.imem; write .pcs, .after.dmem, .bus
 
@@ -26,12 +37,19 @@ import sys
 
 SRAM_BASE = 0x2000_0000
 LED_ADDR = 0x4000_1000      # the whole 4 KB from here is the one LED register (led_apb)
-COUNTER_BASE = 0x4000_2000  # COUNT at +0, CLEAR at +4; every other offset reads 0
+COUNTER_BASE = 0x4000_2000  # COUNT at +0, CLEAR at +4, COMPARE at +8, STATUS at +C (week 8);
+                            # every other offset reads 0
 SP_RESET = 0x2000_0400      # the top of SRAM: where the core puts SP at reset
 
 
 class Unpredictable(Exception):
     pass
+
+
+class Unmodeled(Unpredictable):
+    """The program takes an exception (an SVC, a fault, an undefined encoding such as IT) or
+    runs a week 8 system instruction (CPS, MRS, MSR): the model has neither, so it can't say
+    what happens next."""
 
 
 def u32(x):
@@ -68,7 +86,9 @@ class Machine:
         self.sram = dict(sram or {})           # {offset: byte}: the bytes known
         self.sram_size = sram_size
         self.r = [0] * 16
-        self.r[13] = SP_RESET
+        # Reset as week 8's core does: SP and PC from the vector table's first two words
+        self.r[13] = self.code_word(0) if all(a in code for a in range(8)) else SP_RESET
+        self.r[15] = self.code_word(4) & ~1 if all(a in code for a in range(8)) else 0
         self.n = self.z = self.c = self.v = 0
         self.led = 0
         # What a read of the counter's COUNT returns: counter(machine), or None to refuse it
@@ -76,11 +96,16 @@ class Machine:
         # only what any core's count satisfies (see tools/gen_stress.py).
         self.counter = None
         self.cleared_at = 0                    # len(pcs) at the last CLEAR
+        self.compare = 0                       # COMPARE
+        self.enable = 0                        # STATUS.ENABLE; STATUS.MATCH depends on timing
         self.pcs = []
         self.bus = []
         self.halted = False
 
     # ---- memory --------------------------------------------------------------------------
+
+    def code_word(self, addr):
+        return sum(self.code[addr + i] << (8 * i) for i in range(4))
 
     def fetch16(self, addr):
         lo, hi = self.code.get(addr), self.code.get(addr + 1)
@@ -90,7 +115,7 @@ class Machine:
 
     def load(self, addr, size):
         if addr % size:
-            raise Unpredictable(f'unaligned {size}-byte load at {addr:08x}')
+            raise Unmodeled(f'unaligned {size}-byte load at {addr:08x} (a HardFault)')
         if addr >= 0x4000_0000:
             if size != 4:
                 raise Unpredictable(f'{size}-byte device load at {addr:08x}')
@@ -102,8 +127,14 @@ class Machine:
                     if self.counter is None:
                         raise Unpredictable('a read of the cycle counter (its value depends on timing)')
                     return self.counter(self) & 0xFFFF_FFFF
+                if addr == COUNTER_BASE + 8:
+                    return self.compare
+                if addr == COUNTER_BASE + 0xC:
+                    if self.enable:
+                        raise Unpredictable('a read of STATUS while ENABLE is 1 (MATCH depends on timing)')
+                    return 0
                 return 0
-            raise Unpredictable(f'device load from {addr:08x}, unmapped')
+            raise Unmodeled(f'device load from {addr:08x}, unmapped (a bus error)')
         self.bus.append(f'read  addr={addr:08x} (normal) size={size}')
         value = 0
         for i in range(size):
@@ -121,7 +152,7 @@ class Machine:
 
     def store(self, addr, size, value):
         if addr % size:
-            raise Unpredictable(f'unaligned {size}-byte store at {addr:08x}')
+            raise Unmodeled(f'unaligned {size}-byte store at {addr:08x} (a HardFault)')
         value &= (1 << (8 * size)) - 1
         kind = 'device' if addr >= 0x4000_0000 else 'normal'
         self.bus.append(f'write addr={addr:08x} ({kind}) size={size} data={value:0{2 * size}x}')
@@ -132,8 +163,12 @@ class Machine:
                 self.led = value & 0x3F           # only bits 5:0 are kept (led_apb)
             elif addr == COUNTER_BASE + 4:
                 self.cleared_at = len(self.pcs)   # CLEAR
+            elif addr == COUNTER_BASE + 8:
+                self.compare = value              # COMPARE
+            elif addr == COUNTER_BASE + 0xC:
+                self.enable = value & 1           # STATUS (writing MATCH only clears it)
             elif not COUNTER_BASE <= addr < COUNTER_BASE + 0x1000:
-                raise Unpredictable(f'device store to {addr:08x}, unmapped')
+                raise Unmodeled(f'device store to {addr:08x}, unmapped (a bus error)')
             return
         if not SRAM_BASE <= addr < SRAM_BASE + self.sram_size:
             raise Unpredictable(f'store to {addr:08x}, outside SRAM (Code is read-only)')
@@ -245,7 +280,7 @@ class Machine:
             elif op == 10: (result, self.c, self.v), write = self.add_with_carry(a, ~b, 1), False
             elif op == 11: (result, self.c, self.v), write = self.add_with_carry(a, b, 0), False
             elif op == 12: result = a | b
-            elif op == 13: raise Unpredictable('MULS is not in scope')
+            elif op == 13: result = a * b                  # MULS Rdm, Rn, Rdm: C and V kept
             elif op == 14: result = a & ~b
             else:          result = ~b
             result = u32(result)
@@ -271,6 +306,8 @@ class Machine:
                     r[rdn] = reg(rm)
             else:
                 target = reg(rm)
+                if not target & 1:
+                    raise Unmodeled(f'BX/BLX to {target:08x} at {pc:08x}: EPSR.T = 0 (a HardFault)')
                 if instr >> 7 & 1:                # BLX
                     r[14] = u32(pc + 2) | 1
                 next_pc = target & ~1
@@ -322,31 +359,56 @@ class Machine:
                 r[rd] = b[2] << 24 | b[3] << 16 | b[0] << 8 | b[1]
             else:
                 r[rd] = u32(sext(b[0] << 8 | b[1], 16))
-        elif instr == 0xBF00:                     # NOP
-            pass
+        elif instr >> 8 == 0xBF:                  # hints (A5.2.5): NOP, YIELD, WFE, WFI, SEV, ...
+            if instr & 0xF:
+                raise Unmodeled(f'IT {instr:04x} at {pc:08x}: undefined in ARMv6-M (a HardFault)')
+            # every hint, allocated or not, is a NOP here (see the header)
         elif instr >> 12 == 0b1101:               # B<cond>
             cond = instr >> 8 & 15
             if cond >= 14:
-                raise Unpredictable(f'UDF/SVC {instr:04x} at {pc:08x}')
+                raise Unmodeled(f'UDF/SVC {instr:04x} at {pc:08x} (an exception)')
             if self.passes(cond):
                 next_pc = u32(read_pc + 2 * sext(instr & 0xFF, 8))
         elif top5 == 0b11100:                     # B
             next_pc = u32(read_pc + 2 * sext(instr & 0x7FF, 11))
+        elif top5 == 0b11110 and self.misc_control(pc, instr):
+            next_pc = pc + 4                      # DMB, DSB, ISB: NOPs, 32 bits
         elif top5 == 0b11110:                     # BL (two halfwords)
             second = self.fetch16(pc + 2)
             if second >> 14 != 0b11 or not second >> 12 & 1:
-                raise Unpredictable(f'BL at {pc:08x} without its second halfword')
+                raise Unmodeled(f'32-bit {instr:04x} {second:04x} at {pc:08x}: not a BL (MRS, MSR, UDF.W)')
             s = instr >> 10 & 1
             j1, j2 = second >> 13 & 1, second >> 11 & 1
             i1, i2 = 1 - (j1 ^ s), 1 - (j2 ^ s)
             offset = sext(s << 24 | i1 << 23 | i2 << 22 | (instr & 0x3FF) << 12 | (second & 0x7FF) << 1, 25)
             r[14] = u32(pc + 4) | 1
             next_pc = u32(pc + 4 + offset)
+        elif instr & 0xFFE0 == 0xB660 or instr >> 8 == 0xBE:
+            raise Unmodeled(f'CPS/BKPT {instr:04x} at {pc:08x}')
         else:
             raise Unpredictable(f'{instr:04x} at {pc:08x} is not in scope')
         for i in range(15):
             r[i] = u32(r[i])
         r[15] = next_pc
+
+    def misc_control(self, pc, first):
+        """The miscellaneous-control group (A5.3.4): first halfword 11110 0111011 ...., second
+        10x0 .... op(7:4) option(3:0). -> True for DMB, DSB or ISB (a NOP here); False if
+        it's not in the group. Its other ops are undefined (Unmodeled: a HardFault)."""
+        if first >> 4 != 0xF3B:
+            return False
+        second = self.fetch16(pc + 2)
+        if second >> 14 != 0b10 or second >> 12 & 1:
+            return False
+        op = second >> 4 & 0xF
+        if op not in (0b0100, 0b0101, 0b0110):
+            raise Unmodeled(f'32-bit {first:04x} {second:04x} at {pc:08x}: an undefined '
+                            f'miscellaneous-control op (a HardFault)')
+        if first & 0xF != 0xF or second >> 8 & 0xF != 0xF or second >> 13 & 1:
+            # The (1) and (0) bits of the encoding: anything else is UNPREDICTABLE
+            raise Unpredictable(f'{("DSB", "DMB", "ISB")[op - 4]} {first:04x} {second:04x} at {pc:08x}: '
+                                f'should-be-one/zero bits wrong')
+        return True
 
     # ---- the stack and register-offset instructions (each a method, so a broken version can
     # replace just one of them: tools/stack_mutants.py) ------------------------------------
@@ -403,7 +465,7 @@ class Machine:
             value = self.load(addr, 4)
             if i == 15:
                 if not value & 1:
-                    raise Unpredictable(f'POP {{pc}} of {value:08x}: bit 0 clear (a HardFault)')
+                    raise Unmodeled(f'POP {{pc}} of {value:08x}: bit 0 clear (a HardFault)')
                 target = value & ~1
             else:
                 self.r[i] = value

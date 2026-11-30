@@ -1,0 +1,629 @@
+// Where MULS waits for an operand, and where it doesn't (week 9): a timing
+// test, with the timing of the MUL that landed: candidate 1's (w9/mul-share,
+// in week9 at 201251c), which stalls like a register LSL. Candidate 2's
+// (w9/mul-dsp, c6a7c8d) is the same, so it passes on both.
+//
+// Each case below runs between two reads of the cycle counter's COUNT, and
+// its cycles (the second read minus the first) must be exactly the number in
+// its `end` line. Those numbers are candidate 1's, at zero memory waits; the
+// stalls they imply are in the table. A wrong stall changes a case's count,
+// and the case that changed says where.
+//
+// It can't be pinned by the .pcs: check-program drops bubbles and folds an
+// instruction held in execute into one line, so a .pcs is the same with any
+// timing. Instead, nothing here branches on the counts. Each case ORs
+// (cycles - expected) into r9, and at the end LED 0 is written with 1 if r9
+// is 0 and with 0 if not, and mulStalls.led_on asks for LED 0 to come on
+// (at any cycle). The .pcs (from the golden model) and .results.dmem (each
+// case's product, also the golden model's) don't depend on timing, so they
+// pass with any memory waits, and in the AHB-Lite suite, which checks .led_on
+// only without waits. (`just test-program ... +MEM_WAITS=N` reports .led_on
+// as failing: that's expected, the counts are for zero waits.)
+//
+// Each case is 8 bytes of SRAM from 0x20000000: the product (checked) and
+// the cycles it took (not checked; there to see which case is off).
+//
+// Case  What                                         Instrs  Cycles  Waits
+//   0   two independent MULS (the baseline)             2       4      0
+//   1   Rn made just ahead (ADDS)                       2       5      1
+//   2   Rdm made just ahead                             2       5      1
+//   3   MULS r2, r2, r2, with r2 made just ahead        2       5      1
+//   4   Rn made 2 ahead                                 3       5      0
+//   5   Rn made 3 ahead                                 4       6      0
+//   6   a MUL's result as the next MUL's Rdm            2       5      1
+//   7   a MUL's result as the next MUL's Rn             2       5      1
+//   8   Rn loaded just ahead                            2       7      3
+//   9   Rdm loaded just ahead                           2       7      3
+//  10   Rn loaded 2 ahead                               3       7      2
+//  11   Rn loaded 3 ahead                               4       7      1
+//  12   the result used at once by ADDS                 2       4      0
+//  13   the result as a store's data, at once           2       4      0
+//  14   the result as a store's base, at once           2       4      0
+//  15   the result as a load's base, at once            2       4      0
+//  16   the result as a register shift's amount         2       5      1
+//  17   the result as a register shift's data           2       5      1
+//  18   a register shift's result as Rdm, at once       2       5      1
+//  19   MULS, then an independent register shift        2       4      0
+//  20   BEQ on the MUL's Z at once, CMP, BNE taken      4      10      4
+//  21   a counted loop: MULS / SUBS / BNE, 4 times     12      26     12
+//  22   control: ADDS made just ahead, into ADDS        2       4      0
+//  23   control: Rn loaded just ahead, into ADDS        2       7      3
+//  24   control: Rn loaded 3 ahead, into ADDS           4       7      1
+//
+// Cycles counts from the first COUNT read to the second, so it's the case's
+// instructions, plus 2 for the reads, plus the waits. Cases 22-24 aren't MULs:
+// they show what any instruction waits for there (a load's result is late
+// for anything 1-3 behind it; an ALU result isn't, for an ALU op). So MUL's
+// own waits are 1 for an operand made just ahead by an ALU op, a MUL or a
+// register shift (cases 1-3, 6, 7, 18), none from 2 ahead (4, 5) and none
+// for the instructions using its result (12-15, 19), but a register shift's
+// amount or data made by a MUL just ahead waits 1, as it does after an ALU
+// op (16, 17).
+//
+// If a later change moves load or branch timing (not MUL's), cases 8-11, 20,
+// 21, 23 and 24 change with it: run it on that core, read the cycles from
+// build/sim/mulStalls.after.dmem (each case's second word), check the MUL
+// waits are still as above, and update the CYC values.
+
+@00000000
+// Vector_Table:
+00 04 00 20  // .word 0x20000400
+4D 00 00 00  // .word 0x0000004d
+8D 04 00 00  // .word 0x0000048d
+8D 04 00 00  // .word 0x0000048d
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+8D 04 00 00  // .word 0x0000048d
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+8D 04 00 00  // .word 0x0000048d
+8D 04 00 00  // .word 0x0000048d
+8D 04 00 00  // .word 0x0000048d
+8D 04 00 00  // .word 0x0000048d
+8D 04 00 00  // .word 0x0000048d
+// __program_start:
+09 48        // ldr   r0, [pc, #36]
+80 46        // mov   r8, r0
+09 48        // ldr   r0, [pc, #36]
+82 46        // mov   sl, r0
+07 20        // movs  r0, #7
+83 46        // mov   fp, r0
+03 20        // movs  r0, #3
+40 42        // negs  r0, r0
+84 46        // mov   ip, r0
+07 49        // ldr   r1, [pc, #28]
+8E 46        // mov   lr, r1
+07 48        // ldr   r0, [pc, #28]
+08 60        // str   r0, [r1, #0]
+00 20        // movs  r0, #0
+81 46        // mov   r9, r0
+20 24        // movs  r4, #32
+24 06        // lsls  r4, r4, #24
+05 4F        // ldr   r7, [pc, #20]
+0A E0        // b.n   88 <cases>
+00 00        // .short 0x0000
+78 56 34 12  // .word 0x12345678
+F1 DE BC 9A  // .word 0x9abcdef1
+00 03 00 20  // .word 0x20000300
+0D F0 AD 0B  // .word 0x0badf00d
+00 20 00 40  // .word 0x40002000
+// cases:
+66 46        // mov   r6, ip
+5D 46        // mov   r5, fp
+53 46        // mov   r3, sl
+42 46        // mov   r2, r8
+71 46        // mov   r1, lr
+00 BF        // nop
+00 BF        // nop
+38 68        // ldr   r0, [r7, #0]
+5A 43        // muls  r2, r3
+75 43        // muls  r5, r6
+39 68        // ldr   r1, [r7, #0]
+09 1A        // subs  r1, r1, r0
+61 60        // str   r1, [r4, #4]
+04 39        // subs  r1, #4
+48 46        // mov   r0, r9
+08 43        // orrs  r0, r1
+81 46        // mov   r9, r0
+22 60        // str   r2, [r4, #0]
+08 34        // adds  r4, #8
+66 46        // mov   r6, ip
+5D 46        // mov   r5, fp
+53 46        // mov   r3, sl
+42 46        // mov   r2, r8
+71 46        // mov   r1, lr
+00 BF        // nop
+00 BF        // nop
+38 68        // ldr   r0, [r7, #0]
+01 33        // adds  r3, #1
+5A 43        // muls  r2, r3
+39 68        // ldr   r1, [r7, #0]
+09 1A        // subs  r1, r1, r0
+61 60        // str   r1, [r4, #4]
+05 39        // subs  r1, #5
+48 46        // mov   r0, r9
+08 43        // orrs  r0, r1
+81 46        // mov   r9, r0
+22 60        // str   r2, [r4, #0]
+08 34        // adds  r4, #8
+66 46        // mov   r6, ip
+5D 46        // mov   r5, fp
+53 46        // mov   r3, sl
+42 46        // mov   r2, r8
+71 46        // mov   r1, lr
+00 BF        // nop
+00 BF        // nop
+38 68        // ldr   r0, [r7, #0]
+01 32        // adds  r2, #1
+5A 43        // muls  r2, r3
+39 68        // ldr   r1, [r7, #0]
+09 1A        // subs  r1, r1, r0
+61 60        // str   r1, [r4, #4]
+05 39        // subs  r1, #5
+48 46        // mov   r0, r9
+08 43        // orrs  r0, r1
+81 46        // mov   r9, r0
+22 60        // str   r2, [r4, #0]
+08 34        // adds  r4, #8
+66 46        // mov   r6, ip
+5D 46        // mov   r5, fp
+53 46        // mov   r3, sl
+42 46        // mov   r2, r8
+71 46        // mov   r1, lr
+00 BF        // nop
+00 BF        // nop
+38 68        // ldr   r0, [r7, #0]
+03 32        // adds  r2, #3
+52 43        // muls  r2, r2
+39 68        // ldr   r1, [r7, #0]
+09 1A        // subs  r1, r1, r0
+61 60        // str   r1, [r4, #4]
+05 39        // subs  r1, #5
+48 46        // mov   r0, r9
+08 43        // orrs  r0, r1
+81 46        // mov   r9, r0
+22 60        // str   r2, [r4, #0]
+08 34        // adds  r4, #8
+66 46        // mov   r6, ip
+5D 46        // mov   r5, fp
+53 46        // mov   r3, sl
+42 46        // mov   r2, r8
+71 46        // mov   r1, lr
+00 BF        // nop
+00 BF        // nop
+38 68        // ldr   r0, [r7, #0]
+01 33        // adds  r3, #1
+09 25        // movs  r5, #9
+5A 43        // muls  r2, r3
+39 68        // ldr   r1, [r7, #0]
+09 1A        // subs  r1, r1, r0
+61 60        // str   r1, [r4, #4]
+05 39        // subs  r1, #5
+48 46        // mov   r0, r9
+08 43        // orrs  r0, r1
+81 46        // mov   r9, r0
+22 60        // str   r2, [r4, #0]
+08 34        // adds  r4, #8
+66 46        // mov   r6, ip
+5D 46        // mov   r5, fp
+53 46        // mov   r3, sl
+42 46        // mov   r2, r8
+71 46        // mov   r1, lr
+00 BF        // nop
+00 BF        // nop
+38 68        // ldr   r0, [r7, #0]
+01 33        // adds  r3, #1
+09 25        // movs  r5, #9
+05 26        // movs  r6, #5
+5A 43        // muls  r2, r3
+39 68        // ldr   r1, [r7, #0]
+09 1A        // subs  r1, r1, r0
+61 60        // str   r1, [r4, #4]
+06 39        // subs  r1, #6
+48 46        // mov   r0, r9
+08 43        // orrs  r0, r1
+81 46        // mov   r9, r0
+22 60        // str   r2, [r4, #0]
+08 34        // adds  r4, #8
+66 46        // mov   r6, ip
+5D 46        // mov   r5, fp
+53 46        // mov   r3, sl
+42 46        // mov   r2, r8
+71 46        // mov   r1, lr
+00 BF        // nop
+00 BF        // nop
+38 68        // ldr   r0, [r7, #0]
+5A 43        // muls  r2, r3
+6A 43        // muls  r2, r5
+39 68        // ldr   r1, [r7, #0]
+09 1A        // subs  r1, r1, r0
+61 60        // str   r1, [r4, #4]
+05 39        // subs  r1, #5
+48 46        // mov   r0, r9
+08 43        // orrs  r0, r1
+81 46        // mov   r9, r0
+22 60        // str   r2, [r4, #0]
+08 34        // adds  r4, #8
+66 46        // mov   r6, ip
+5D 46        // mov   r5, fp
+53 46        // mov   r3, sl
+42 46        // mov   r2, r8
+71 46        // mov   r1, lr
+00 BF        // nop
+00 BF        // nop
+38 68        // ldr   r0, [r7, #0]
+6B 43        // muls  r3, r5
+5A 43        // muls  r2, r3
+39 68        // ldr   r1, [r7, #0]
+09 1A        // subs  r1, r1, r0
+61 60        // str   r1, [r4, #4]
+05 39        // subs  r1, #5
+48 46        // mov   r0, r9
+08 43        // orrs  r0, r1
+81 46        // mov   r9, r0
+22 60        // str   r2, [r4, #0]
+08 34        // adds  r4, #8
+66 46        // mov   r6, ip
+5D 46        // mov   r5, fp
+53 46        // mov   r3, sl
+42 46        // mov   r2, r8
+71 46        // mov   r1, lr
+00 BF        // nop
+00 BF        // nop
+38 68        // ldr   r0, [r7, #0]
+0B 68        // ldr   r3, [r1, #0]
+5A 43        // muls  r2, r3
+39 68        // ldr   r1, [r7, #0]
+09 1A        // subs  r1, r1, r0
+61 60        // str   r1, [r4, #4]
+07 39        // subs  r1, #7
+48 46        // mov   r0, r9
+08 43        // orrs  r0, r1
+81 46        // mov   r9, r0
+22 60        // str   r2, [r4, #0]
+08 34        // adds  r4, #8
+66 46        // mov   r6, ip
+5D 46        // mov   r5, fp
+53 46        // mov   r3, sl
+42 46        // mov   r2, r8
+71 46        // mov   r1, lr
+00 BF        // nop
+00 BF        // nop
+38 68        // ldr   r0, [r7, #0]
+0A 68        // ldr   r2, [r1, #0]
+5A 43        // muls  r2, r3
+39 68        // ldr   r1, [r7, #0]
+09 1A        // subs  r1, r1, r0
+61 60        // str   r1, [r4, #4]
+07 39        // subs  r1, #7
+48 46        // mov   r0, r9
+08 43        // orrs  r0, r1
+81 46        // mov   r9, r0
+22 60        // str   r2, [r4, #0]
+08 34        // adds  r4, #8
+66 46        // mov   r6, ip
+5D 46        // mov   r5, fp
+53 46        // mov   r3, sl
+42 46        // mov   r2, r8
+71 46        // mov   r1, lr
+00 BF        // nop
+00 BF        // nop
+38 68        // ldr   r0, [r7, #0]
+0B 68        // ldr   r3, [r1, #0]
+09 25        // movs  r5, #9
+5A 43        // muls  r2, r3
+39 68        // ldr   r1, [r7, #0]
+09 1A        // subs  r1, r1, r0
+61 60        // str   r1, [r4, #4]
+07 39        // subs  r1, #7
+48 46        // mov   r0, r9
+08 43        // orrs  r0, r1
+81 46        // mov   r9, r0
+22 60        // str   r2, [r4, #0]
+08 34        // adds  r4, #8
+66 46        // mov   r6, ip
+5D 46        // mov   r5, fp
+53 46        // mov   r3, sl
+42 46        // mov   r2, r8
+71 46        // mov   r1, lr
+00 BF        // nop
+00 BF        // nop
+38 68        // ldr   r0, [r7, #0]
+0B 68        // ldr   r3, [r1, #0]
+09 25        // movs  r5, #9
+05 26        // movs  r6, #5
+5A 43        // muls  r2, r3
+39 68        // ldr   r1, [r7, #0]
+09 1A        // subs  r1, r1, r0
+61 60        // str   r1, [r4, #4]
+07 39        // subs  r1, #7
+48 46        // mov   r0, r9
+08 43        // orrs  r0, r1
+81 46        // mov   r9, r0
+22 60        // str   r2, [r4, #0]
+08 34        // adds  r4, #8
+66 46        // mov   r6, ip
+5D 46        // mov   r5, fp
+53 46        // mov   r3, sl
+42 46        // mov   r2, r8
+71 46        // mov   r1, lr
+00 BF        // nop
+00 BF        // nop
+38 68        // ldr   r0, [r7, #0]
+5A 43        // muls  r2, r3
+55 19        // adds  r5, r2, r5
+39 68        // ldr   r1, [r7, #0]
+09 1A        // subs  r1, r1, r0
+61 60        // str   r1, [r4, #4]
+04 39        // subs  r1, #4
+48 46        // mov   r0, r9
+08 43        // orrs  r0, r1
+81 46        // mov   r9, r0
+25 60        // str   r5, [r4, #0]
+08 34        // adds  r4, #8
+66 46        // mov   r6, ip
+5D 46        // mov   r5, fp
+53 46        // mov   r3, sl
+42 46        // mov   r2, r8
+71 46        // mov   r1, lr
+00 BF        // nop
+00 BF        // nop
+38 68        // ldr   r0, [r7, #0]
+5A 43        // muls  r2, r3
+4A 60        // str   r2, [r1, #4]
+39 68        // ldr   r1, [r7, #0]
+09 1A        // subs  r1, r1, r0
+61 60        // str   r1, [r4, #4]
+04 39        // subs  r1, #4
+48 46        // mov   r0, r9
+08 43        // orrs  r0, r1
+81 46        // mov   r9, r0
+22 60        // str   r2, [r4, #0]
+08 34        // adds  r4, #8
+66 46        // mov   r6, ip
+5D 46        // mov   r5, fp
+53 46        // mov   r3, sl
+42 46        // mov   r2, r8
+71 46        // mov   r1, lr
+00 BF        // nop
+00 BF        // nop
+73 4A        // ldr   r2, [pc, #460]
+02 23        // movs  r3, #2
+00 BF        // nop
+00 BF        // nop
+38 68        // ldr   r0, [r7, #0]
+5A 43        // muls  r2, r3
+96 60        // str   r6, [r2, #8]
+39 68        // ldr   r1, [r7, #0]
+09 1A        // subs  r1, r1, r0
+61 60        // str   r1, [r4, #4]
+04 39        // subs  r1, #4
+48 46        // mov   r0, r9
+08 43        // orrs  r0, r1
+81 46        // mov   r9, r0
+22 60        // str   r2, [r4, #0]
+08 34        // adds  r4, #8
+66 46        // mov   r6, ip
+5D 46        // mov   r5, fp
+53 46        // mov   r3, sl
+42 46        // mov   r2, r8
+71 46        // mov   r1, lr
+00 BF        // nop
+00 BF        // nop
+67 4A        // ldr   r2, [pc, #412]
+02 23        // movs  r3, #2
+00 BF        // nop
+00 BF        // nop
+38 68        // ldr   r0, [r7, #0]
+5A 43        // muls  r2, r3
+15 68        // ldr   r5, [r2, #0]
+39 68        // ldr   r1, [r7, #0]
+09 1A        // subs  r1, r1, r0
+61 60        // str   r1, [r4, #4]
+04 39        // subs  r1, #4
+48 46        // mov   r0, r9
+08 43        // orrs  r0, r1
+81 46        // mov   r9, r0
+25 60        // str   r5, [r4, #0]
+08 34        // adds  r4, #8
+66 46        // mov   r6, ip
+5D 46        // mov   r5, fp
+53 46        // mov   r3, sl
+42 46        // mov   r2, r8
+71 46        // mov   r1, lr
+00 BF        // nop
+00 BF        // nop
+03 22        // movs  r2, #3
+03 23        // movs  r3, #3
+00 BF        // nop
+00 BF        // nop
+38 68        // ldr   r0, [r7, #0]
+5A 43        // muls  r2, r3
+95 40        // lsls  r5, r2
+39 68        // ldr   r1, [r7, #0]
+09 1A        // subs  r1, r1, r0
+61 60        // str   r1, [r4, #4]
+05 39        // subs  r1, #5
+48 46        // mov   r0, r9
+08 43        // orrs  r0, r1
+81 46        // mov   r9, r0
+25 60        // str   r5, [r4, #0]
+08 34        // adds  r4, #8
+66 46        // mov   r6, ip
+5D 46        // mov   r5, fp
+53 46        // mov   r3, sl
+42 46        // mov   r2, r8
+71 46        // mov   r1, lr
+00 BF        // nop
+00 BF        // nop
+38 68        // ldr   r0, [r7, #0]
+5A 43        // muls  r2, r3
+AA 40        // lsls  r2, r5
+39 68        // ldr   r1, [r7, #0]
+09 1A        // subs  r1, r1, r0
+61 60        // str   r1, [r4, #4]
+05 39        // subs  r1, #5
+48 46        // mov   r0, r9
+08 43        // orrs  r0, r1
+81 46        // mov   r9, r0
+22 60        // str   r2, [r4, #0]
+08 34        // adds  r4, #8
+66 46        // mov   r6, ip
+5D 46        // mov   r5, fp
+53 46        // mov   r3, sl
+42 46        // mov   r2, r8
+71 46        // mov   r1, lr
+00 BF        // nop
+00 BF        // nop
+38 68        // ldr   r0, [r7, #0]
+AA 40        // lsls  r2, r5
+5A 43        // muls  r2, r3
+39 68        // ldr   r1, [r7, #0]
+09 1A        // subs  r1, r1, r0
+61 60        // str   r1, [r4, #4]
+05 39        // subs  r1, #5
+48 46        // mov   r0, r9
+08 43        // orrs  r0, r1
+81 46        // mov   r9, r0
+22 60        // str   r2, [r4, #0]
+08 34        // adds  r4, #8
+66 46        // mov   r6, ip
+5D 46        // mov   r5, fp
+53 46        // mov   r3, sl
+42 46        // mov   r2, r8
+71 46        // mov   r1, lr
+00 BF        // nop
+00 BF        // nop
+38 68        // ldr   r0, [r7, #0]
+5A 43        // muls  r2, r3
+AE 40        // lsls  r6, r5
+39 68        // ldr   r1, [r7, #0]
+09 1A        // subs  r1, r1, r0
+61 60        // str   r1, [r4, #4]
+04 39        // subs  r1, #4
+48 46        // mov   r0, r9
+08 43        // orrs  r0, r1
+81 46        // mov   r9, r0
+22 60        // str   r2, [r4, #0]
+08 34        // adds  r4, #8
+66 46        // mov   r6, ip
+5D 46        // mov   r5, fp
+53 46        // mov   r3, sl
+42 46        // mov   r2, r8
+71 46        // mov   r1, lr
+00 BF        // nop
+00 BF        // nop
+38 68        // ldr   r0, [r7, #0]
+5A 43        // muls  r2, r3
+01 D0        // beq.n 3bc <cases+0x334>
+AA 42        // cmp   r2, r5
+00 D1        // bne.n 3be <cases+0x336>
+01 DE        // udf   #1
+39 68        // ldr   r1, [r7, #0]
+09 1A        // subs  r1, r1, r0
+61 60        // str   r1, [r4, #4]
+0A 39        // subs  r1, #10
+48 46        // mov   r0, r9
+08 43        // orrs  r0, r1
+81 46        // mov   r9, r0
+22 60        // str   r2, [r4, #0]
+08 34        // adds  r4, #8
+66 46        // mov   r6, ip
+5D 46        // mov   r5, fp
+53 46        // mov   r3, sl
+42 46        // mov   r2, r8
+71 46        // mov   r1, lr
+00 BF        // nop
+00 BF        // nop
+04 25        // movs  r5, #4
+00 BF        // nop
+00 BF        // nop
+38 68        // ldr   r0, [r7, #0]
+5A 43        // muls  r2, r3
+01 3D        // subs  r5, #1
+FC D1        // bne.n 3e6 <cases+0x35e>
+39 68        // ldr   r1, [r7, #0]
+09 1A        // subs  r1, r1, r0
+61 60        // str   r1, [r4, #4]
+1A 39        // subs  r1, #26
+48 46        // mov   r0, r9
+08 43        // orrs  r0, r1
+81 46        // mov   r9, r0
+22 60        // str   r2, [r4, #0]
+08 34        // adds  r4, #8
+66 46        // mov   r6, ip
+5D 46        // mov   r5, fp
+53 46        // mov   r3, sl
+42 46        // mov   r2, r8
+71 46        // mov   r1, lr
+00 BF        // nop
+00 BF        // nop
+38 68        // ldr   r0, [r7, #0]
+01 33        // adds  r3, #1
+9A 18        // adds  r2, r3, r2
+39 68        // ldr   r1, [r7, #0]
+09 1A        // subs  r1, r1, r0
+61 60        // str   r1, [r4, #4]
+04 39        // subs  r1, #4
+48 46        // mov   r0, r9
+08 43        // orrs  r0, r1
+81 46        // mov   r9, r0
+22 60        // str   r2, [r4, #0]
+08 34        // adds  r4, #8
+66 46        // mov   r6, ip
+5D 46        // mov   r5, fp
+53 46        // mov   r3, sl
+42 46        // mov   r2, r8
+71 46        // mov   r1, lr
+00 BF        // nop
+00 BF        // nop
+38 68        // ldr   r0, [r7, #0]
+0B 68        // ldr   r3, [r1, #0]
+9A 18        // adds  r2, r3, r2
+39 68        // ldr   r1, [r7, #0]
+09 1A        // subs  r1, r1, r0
+61 60        // str   r1, [r4, #4]
+07 39        // subs  r1, #7
+48 46        // mov   r0, r9
+08 43        // orrs  r0, r1
+81 46        // mov   r9, r0
+22 60        // str   r2, [r4, #0]
+08 34        // adds  r4, #8
+66 46        // mov   r6, ip
+5D 46        // mov   r5, fp
+53 46        // mov   r3, sl
+42 46        // mov   r2, r8
+71 46        // mov   r1, lr
+00 BF        // nop
+00 BF        // nop
+38 68        // ldr   r0, [r7, #0]
+0B 68        // ldr   r3, [r1, #0]
+09 25        // movs  r5, #9
+05 26        // movs  r6, #5
+9A 18        // adds  r2, r3, r2
+39 68        // ldr   r1, [r7, #0]
+09 1A        // subs  r1, r1, r0
+61 60        // str   r1, [r4, #4]
+07 39        // subs  r1, #7
+48 46        // mov   r0, r9
+08 43        // orrs  r0, r1
+81 46        // mov   r9, r0
+22 60        // str   r2, [r4, #0]
+08 34        // adds  r4, #8
+48 46        // mov   r0, r9
+00 21        // movs  r1, #0
+40 42        // negs  r0, r0
+49 41        // adcs  r1, r1
+02 4A        // ldr   r2, [pc, #8]
+11 60        // str   r1, [r2, #0]
+00 DE        // udf   #0
+00 00        // .short 0x0000
+80 01 00 10  // .word 0x10000180
+00 10 00 40  // .word 0x40001000
+// Default_Handler:
+00 DE        // udf   #0

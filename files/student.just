@@ -34,11 +34,12 @@ _python3 := require("python3")  # the system's: tabbypy3 has no PyYAML
 [group("Docs")]
 diagram-check:
   "{{_python3}}" tools/check_diagram.py
-  "{{_python3}}" tools/check_wiring.py --external ext_bus --external ext_mem --external ext_bridge --external ext_led --external ext_counter --external out_leds
+  "{{_python3}}" tools/check_wiring.py --external OUTSIDE_bus --external OUTSIDE_memory --external OUTSIDE_bridge --external OUTSIDE_led --external OUTSIDE_counter
   "{{_python3}}" tools/check_wiring.py --top top_level -D TARGET_FPGA
 
-# This Mac's Yosys has no Tcl, so `just synthesize` (and the recipes that
-# need it: area, test-programs-synth) stop with an error here. These run the
+# Some Yosys builds have no Tcl (Diego's M1 MacBook Air's, for one), and with them
+# `just synthesize` (and the recipes that need it: area,
+# test-programs-synth) stop with an error. These run the
 # same synthesis (scripts/synth.tcl's commands) with yosys -p instead, into
 # the same build/synth-fpga/ files, then reuse the course's recipes.
 

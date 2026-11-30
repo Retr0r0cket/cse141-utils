@@ -9,9 +9,9 @@ than copying them.
 | Recipe | Script | What it does |
 |---|---|---|
 | `just score [...]` | `tools/score.py` | The challenge score, area × (cycles × period)² |
-| `just fmax-parallel SEEDS` or `--time T` | `tools/fmax_parallel.py` | `just fmax`, with place-and-route seeds in parallel (on this machine) |
+| `just fmax-parallel SEEDS` or `--time T` | `tools/fmax_parallel.py` | `just fmax`, with place-and-route seeds in parallel, locally |
 | `just fmax-parallel-official SEEDS` or `--time T` | `tools/fmax_official.sh` | The same, in an x86-64 Linux container: the official build's seeds and periods |
-| `just synthesize-mac` | `tools/area_mac.sh` | Synthesis and area where yosys has no Tcl (this Mac) |
+| `just synthesize-mac` | `tools/area_mac.sh` | Synthesis and area where yosys has no Tcl (as on Diego's M1 MacBook Air) |
 | `just test-programs-synth-mac` | (course recipes) | Every program on the synthesized netlist |
 | `just test-program-synth-mac P` | (course recipes) | One program on the netlist |
 | `just area-modules` | `tools/area_by_module.sh` | Area per module (hierarchy kept) |
@@ -118,10 +118,28 @@ after every RTL edit before trusting the score, and put the best seed in `REPORT
 (`fmax seed: N`). A seed's number means nothing from one netlist to the next: seed 61 gave
 15.43 ns on the renamed netlist and 12.25 ns, the best found, on the one we kept.
 
+### `tools/trace_paths.py`, `tools/logic_depth.py`: reading the slowest paths
+
+```
+trace_paths.py <build dir> <seed> [how many] [endpoint regex]   e.g. build/fmax 1 3 id_ex_shift
+logic_depth.py <repo> <build dir> <seed> [how many]             e.g. . build/fmax 1 15
+```
+
+Both read a `just fmax-seed <n>` build's SDF with `scripts/fmax.py`'s own reader and delay fixes
+(nextpnr's report leaves out LUT1–LUT3 and the passthrough LUTs, so its paths aren't
+`just fmax`'s). `trace_paths.py` prints the worst path into each register cell by cell, with
+each node's fan-in: the registers whose outputs reach it, which says what a generated net
+computes. `logic_depth.py` compares netlists without placement noise: it keeps the cell delays
+but gives every routed wire the same delay (`HOP`, by default the build's median; set
+`HOP=0.955` to compare builds like for like), keeps dedicated wires (under 0.05 ns: LUT →
+MUX2, carry chains) at their own, and prints each register's worst path in those "model ns",
+with its LUTs and routed hops. Week 9's exception and ID/EX work was judged with it
+([optimizations.md](optimizations.md)).
+
 ### `tools/area_mac.sh`, `tools/area_by_module.sh`
 
-This Mac's yosys has no Tcl, so the course's `just synthesize`, `just area` and
-`test-programs-synth` stop with an error here.
+Some yosys builds have no Tcl (Diego's M1 MacBook Air's, for one), and with them the course's
+`just synthesize`, `just area` and `test-programs-synth` stop with an error.
 
 - **`area_mac.sh`** runs the same commands as `scripts/synth.tcl` through `yosys -p`, writing the
   same files into `build/synth-fpga/`. It then prints `scripts/area.py`'s count. The `*-mac`
@@ -143,6 +161,30 @@ For each program, this walks the `.pcs` trace against the `.imem` and reports:
 
 We use it to judge whether a predictor would pay off before building one.
 
+### `tools/heavy.sh`: one heavy job at a time
+
+```
+tools/heavy.sh <command> [args...]      e.g. tools/heavy.sh just fmax-parallel 24 --jobs 4
+```
+
+Runs a heavy job only when no other one is running, in any worktree. Heavy jobs are synthesis,
+place and route, a netlist simulation, and the official Docker build. On Diego's M1 MacBook Air
+(8 GB), two of them at once swap, and their periods can no longer be compared.
+
+- **The lock:** every worktree takes `flock(2)` on `heavy.flock` in the shared git directory.
+  While waiting, it prints who holds the lock, from `heavy.what` beside it. Then it `exec`s the
+  command.
+- **When the lock is released:** the kernel holds it while any process has the file open: the
+  command, and every child that inherited file descriptor 9. So it is never stale. It is released
+  when the job really ends, even after `kill -9`, and a child that outlives a killed parent keeps
+  it. A child that closes inherited descriptors doesn't keep it; Python's `subprocess` closes them
+  by default.
+- **Exit codes:** it exits with the command's status. After `HEAVY_WAIT` seconds (default 7200)
+  without the lock, it gives up with exit 75. A `heavy.sh` inside a heavy job (`HEAVY_HELD` is
+  set) runs its command straight away.
+- **Its tests:** `tools/heavy_test.sh` (about 30 s) runs them in a throwaway repository, so they
+  never touch the real lock.
+
 ## Testing tools
 
 ### `tools/thumb_iss.py`: the golden model
@@ -155,10 +197,19 @@ An instruction-set simulator for the in-scope ARMv6-M Thumb instructions, writte
 architecture's rules. It runs a program as the test bench does and writes `.pcs`, `.after.dmem`
 and `.bus` in `check-program`'s formats:
 
+- It resets as week 8's core does: SP and PC from the vector table's first two words. (An image
+  without a full vector table starts at 0 with SP = `0x2000_0400`, as before week 8.)
 - PC reads as + 4; ADR and LDR literal use `Align(PC, 4)`.
 - BL is counted once, at its first halfword.
 - The LED keeps 6 bits.
-- `UDF #0` halts; any other UDF or SVC is an error.
+- Week 9: MULS (Rdm = (Rn × Rdm)[31:0]; N and Z from the result, C and V unchanged); every hint
+  `bfX0` as a NOP; DMB, DSB and ISB with any option as NOPs, counted once at their first
+  halfword. A barrier with its should-be-one or should-be-zero bits wrong is refused
+  (UNPREDICTABLE).
+- `UDF #0` halts. It doesn't model exceptions, so any other UDF, an SVC, an unaligned access, a
+  bus error, an IT (`bfXY`, Y ≠ 0) or an undefined misc-control op is an error, not an exception.
+- The counter's COMPARE (`+0x8`) reads back what was written. STATUS (`+0xC`) keeps ENABLE, and
+  reading it while ENABLE is 1 is refused, since MATCH depends on timing.
 
 It refuses anything it can't predict: reading SRAM nobody wrote, or reading the cycle counter. A
 test built on it can't depend on timing. The one exception is opt-in: set `machine.counter` to a
@@ -172,7 +223,11 @@ is an error. Python code can use it as a library: `Machine`,
 
 Runs the golden model on every course program that has expected files and compares. It exits 1
 on any difference. The stress programs are left out, since their expected files come from the
-model.
+model. Programs that take exceptions (`level8`, `benchmarks/05_svcLoop`) are reported as SKIP, with the
+reason: the model raises `Unmodeled` (a subclass of `Unpredictable`) at an SVC, a UDF other than
+`#0`, BKPT, CPS, a 32-bit MRS/MSR, an IT, an undefined misc-control op, an unaligned access, an
+unmapped device access (a bus error) or a BX/BLX/POP to an even address. Since week 8 it reports
+40 agreeing, 0 differing, 9 skipped (still so with week 9's MULS, hints and barriers).
 
 ### `tools/thumb_asm.py`: a small assembler
 
@@ -185,16 +240,25 @@ model.
 - `save(rt)` stores and advances r6.
 - `trap()` emits `UDF #1`, an error the core doesn't halt on.
 - `ldr_label` and `word_label` load addresses.
+- Week 9: `muls(rdm, rn)`; the hints `nop()`, `yield_()` (`yield` is Python's), `wfe()`, `wfi()`,
+  `sev()`, and `hint(k)` for any `bfk0`; `dmb()`, `dsb()`, `isb()` with an option (default SY,
+  `0xF`); and raw encodings, `hword(value)` and `inst32(first, second)`, for what has no method.
+  The encodings were checked against `arm-none-eabi-as -mcpu=cortex-m0`.
 
-`imem()` writes the `.imem`, with a header comment.
+`imem()` writes the `.imem`, with a header comment, starting with the vector table
+(`vector_table_lines()`). Code starts at `CODE_BASE` (`0x50`), after the table and a `udf #0`
+stub at `FAULT_STUB` (`0x4c`) that every vector but reset points at. `fuzz_cores.py` uses the
+same layout. `size()` counts the table.
 
 ### `tools/gen_stress.py` (`just gen-stress`)
 
-Builds the 43 stress programs (listed in [testing.md](testing.md)) with `thumb_asm`. For each, it
-writes:
+Builds the stress programs (listed in [testing.md](testing.md)) with `thumb_asm`: `PROGRAMS`,
+numbered from 01 in order, then `WEEK9`'s at their fixed numbers (44 hints, 45 barriers, 46 on
+MUL), so branches that each add some can land in either order. For each, it writes:
 
 - the `.imem`,
-- a `.mem_sizes` (Code rounded up to a power of two of at least 1 KiB; SRAM 4 KiB),
+- a `.mem_sizes` (Code, vector table included, rounded up to a power of two of at least 1 KiB;
+  SRAM 4 KiB),
 - the expected files, by running the golden model.
 
 `--check` builds into a temporary folder and exits 1 if `test_programs/stress/` differs. The
@@ -205,12 +269,29 @@ behind.
 
 ```
 fuzz_cores.py --ref <repo>|iss [--dut <repo>] [--dut-exe SIM] [--count N] [--seed S]
-              [--runs N] [--keep DIR]
+              [--runs N] [--keep DIR] [--no-muls | --no-week9]
 ```
 
 Random differential programs (see [testing.md](testing.md)). It builds `program_tb` once per core,
 or uses `--dut-exe`, such as the netlist's `build/synth-fpga/program_tb_synth`. It compares the PC
-traces and the final SRAM. Failing programs and both outputs stay in `--keep`.
+traces and the final SRAM. Failing programs and both outputs stay in `--keep`. Since week 9 it
+also emits hints, barriers and MULS, so a seed number from before week 9 now gives a different
+program. `--no-week9` leaves all three out (every hint but NOP): it gives the programs from before
+week 9, seed for seed, for a core from then. `--no-muls` leaves only MULS out.
+
+### `tools/custom_expected.py`
+
+```
+custom_expected.py [program ...]        e.g. custom/13_irqAtHints (default: all it knows)
+```
+
+Writes the `.results.dmem` and `.irqs` of our handwritten exception and interrupt programs
+(`custom/09`–`13` and `22`, see [testing.md](testing.md)), and the `.pcs`, `.results.dmem` and
+`.led_on` of `custom/21_mulStalls`, whose PCs and products come from the golden model. It runs `just assemble`, reads the ELF's
+symbols with `arm-none-eabi-nm`, and puts their addresses (a faulting instruction's, where an
+interrupt is raised) into the files. The values each program must leave are written in the script,
+from the program's header, since the golden model has no exceptions. Run it after changing one of
+those `.s` files.
 
 ### `tools/ahb_suite.sh` (`just ahb-suite`)
 
@@ -237,7 +318,7 @@ python3 tools/gen_led_exact.py test_programs/submit/02_ledExact/ledExact.imem
 ```
 
 Assembles `ledExact`, which turns LED 5 on when COUNT is exactly 1000. The script runs once, on
-our machine. The `.imem` it writes is what we submit, the same for every core: the program
+our side. The `.imem` it writes is what we submit, the same for every core: the program
 adapts to each core at run time, by itself. It's graded on every
 group's correct core and the course's baseline, so it measures the core it's on and assumes
 nothing about its timing:
@@ -287,12 +368,33 @@ Each core finishes in 4,300–7,900 cycles, within `program_tb`'s default limit 
     `cpu_core` (the nodes outside it named with `--external`) and on `top_level`, which checks the
     bus too. Wires whose cells only say `[w]` (an unnamed D input) go unchecked.
 - Both need PyYAML or Yosys and Graphviz, so they run with the system's `python3`; the course's
-  `tabbypy3` lacks PyYAML. `check_wiring.py` finds `yosys` and `dot` on PATH or in
+  `tabbypy3` lacks PyYAML. If yours lacks it too, a throwaway venv works:
+  `python3 -m venv /tmp/v && /tmp/v/bin/pip install pyyaml`, then run the checkers with
+  `/tmp/v/bin/python`. `check_wiring.py` finds `yosys` and `dot` on PATH or in
   `/opt/oss-cad-suite/latest/bin`.
 - **`tools/diagram_from_yaml.py`** was an earlier way to draw the `.dot` from the YAML. Running it
   **overwrites the hand-drawn `block_diagram.dot`**, so don't, unless you mean to replace it.
 - After an RTL change: run `just diagram-check` (stale names, widths and wires), then
   `python3 tools/check_diagram.py --missing` (new signals), update both files, and `just diagram`.
+
+## Editor configuration
+
+Two files at the repo root make Zed's language servers understand the project (other editors
+using the same servers read them too):
+
+- **`.asm-lsp.toml`** (asm-lsp, Zed's Assembly extension): our `.s` files are ARM Thumb for GNU
+  as, checked with `/opt/homebrew/bin/arm-none-eabi-gcc -x assembler -mcpu=cortex-m0 -mthumb`.
+  Without it asm-lsp assumes x86 and flags every line. The compiler's path is absolute so it's
+  found however Zed was started; change it if your toolchain lives elsewhere.
+- **`.slang/server.json`** (slang-server, Zed's Verilog extension): `-y rtl/cpu/pkg -y
+  rtl/ahb/pkg --libext .sv` so it finds `cpu_pkg` and `ahb_pkg` by name, and
+  `-Wno-implicit-net-port`, since slang (unlike Verilator, iverilog and yosys) rejects
+  `input logic x` under `` `default_nettype none `` and `cpu_core`'s provided ports are written
+  that way. What it still reports are style warnings (an enum case without every value named,
+  mixed signedness); Verilator `-Wall` (`just lint`) is the lint the suite runs.
+
+Both language servers read their config when they start: after changing either file, run
+"editor: restart language server" in Zed.
 
 ## GitHub workflows (`.github/workflows/`)
 

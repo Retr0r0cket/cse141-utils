@@ -11,11 +11,11 @@ write addr=20000020 (normal) size=4 data=00000015
 write addr=20000024 (normal) size=4 data=00000016
 write addr=20000028 (normal) size=4 data=00000018
 write addr=2000002c (normal) size=4 data=0000001c
-read  addr=000000a0 (normal) size=4
+read  addr=000000f0 (normal) size=4
 write addr=20000030 (normal) size=4 data=0000001d
-read  addr=000000b0 (normal) size=4
+read  addr=00000100 (normal) size=4
 write addr=20000034 (normal) size=4 data=0000001f
-read  addr=000000c0 (normal) size=4
+read  addr=00000110 (normal) size=4
 write addr=20000038 (normal) size=4 data=00000023
 write addr=2000003c (normal) size=4 data=00000024
 write addr=20000040 (normal) size=4 data=00000026

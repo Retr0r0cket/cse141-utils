@@ -1,0 +1,278 @@
+// MULS from C (week 9): gcc -Os compiles each multiply here into MULS
+// (the .imem's disassembly shows them). The inputs are volatile, so gcc
+// can't work any result out at compile time.
+//
+// Each check sets one bit of the result word at 0x20000000 if it passes:
+//   bit 0: an FNV-1a hash of a 13-byte string (h ^= byte; h *= 16777619)
+//   bit 1: a degree-4 polynomial by Horner's rule (p = p * x + c), every
+//          product overflowing 32 bits
+//   bit 2: factorials with wraparound: 13! and 20!, mod 2^32
+//   bit 3: a 3x3 signed matrix multiply, with negative entries, -2^31 and
+//          sums that overflow
+// So when it halts, the word is 0x0000000f. Each value is also stored, from
+// 0x20000200 (FNV, polynomial, 13!, 20!, then the matrix by rows), so a
+// failing run shows which one is wrong; .results.dmem checks those too.
+// The expected values come from Python, not from any core.
+
+@00000000
+// Vector_Table:
+00 04 00 20  // .word 0x20000400
+4D 00 00 00  // .word 0x0000004d
+8D 00 00 00  // .word 0x0000008d
+8D 00 00 00  // .word 0x0000008d
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+8D 00 00 00  // .word 0x0000008d
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+8D 00 00 00  // .word 0x0000008d
+8D 00 00 00  // .word 0x0000008d
+8D 00 00 00  // .word 0x0000008d
+8D 00 00 00  // .word 0x0000008d
+8D 00 00 00  // .word 0x0000008d
+// _start:
+0A 48        // ldr   r0, [pc, #40]
+0B 49        // ldr   r1, [pc, #44]
+0B 4A        // ldr   r2, [pc, #44]
+03 E0        // b.n   5c <_start+0x10>
+13 68        // ldr   r3, [r2, #0]
+03 60        // str   r3, [r0, #0]
+04 30        // adds  r0, #4
+04 32        // adds  r2, #4
+88 42        // cmp   r0, r1
+F9 D3        // bcc.n 54 <_start+0x8>
+08 48        // ldr   r0, [pc, #32]
+09 49        // ldr   r1, [pc, #36]
+00 23        // movs  r3, #0
+01 E0        // b.n   6c <_start+0x20>
+03 60        // str   r3, [r0, #0]
+04 30        // adds  r0, #4
+88 42        // cmp   r0, r1
+FB D3        // bcc.n 68 <_start+0x1c>
+00 F0 6C F8  // bl    14c <main>
+00 DE        // udf   #0
+00 00        // .short 0x0000
+04 00 00 20  // .word 0x20000004
+7C 00 00 20  // .word 0x2000007c
+2C 02 00 00  // .word 0x0000022c
+7C 00 00 20  // .word 0x2000007c
+7C 00 00 20  // .word 0x2000007c
+// Default_Handler:
+00 DE        // udf   #0
+00 DE        // udf   #0
+// fnv1a:
+00 23        // movs  r3, #0
+10 B5        // push  {r4, lr}
+04 48        // ldr   r0, [pc, #16]
+05 4C        // ldr   r4, [pc, #20]
+05 4A        // ldr   r2, [pc, #20]
+E1 5C        // ldrb  r1, [r4, r3]
+01 33        // adds  r3, #1
+48 40        // eors  r0, r1
+50 43        // muls  r0, r2
+0D 2B        // cmp   r3, #13
+F9 D1        // bne.n 9a <fnv1a+0xa>
+10 BD        // pop   {r4, pc}
+C5 9D 1C 81  // .word 0x811c9dc5
+6C 00 00 20  // .word 0x2000006c
+93 01 00 01  // .word 0x01000193
+// horner:
+00 22        // movs  r2, #0
+30 B5        // push  {r4, r5, lr}
+05 00        // movs  r5, r0
+10 00        // movs  r0, r2
+04 4C        // ldr   r4, [pc, #16]
+03 00        // movs  r3, r0
+6B 43        // muls  r3, r5
+91 00        // lsls  r1, r2, #2
+08 59        // ldr   r0, [r1, r4]
+01 32        // adds  r2, #1
+18 18        // adds  r0, r3, r0
+05 2A        // cmp   r2, #5
+F7 D1        // bne.n be <horner+0xa>
+30 BD        // pop   {r4, r5, pc}
+58 00 00 20  // .word 0x20000058
+// factorial:
+02 23        // movs  r3, #2
+01 22        // movs  r2, #1
+83 42        // cmp   r3, r0
+01 D9        // bls.n e0 <factorial+0xc>
+10 00        // movs  r0, r2
+70 47        // bx    lr
+5A 43        // muls  r2, r3
+01 33        // adds  r3, #1
+F8 E7        // b.n   d8 <factorial+0x4>
+00 DE        // udf   #0
+// matmul:
+00 22        // movs  r2, #0
+F0 B5        // push  {r4, r5, r6, r7, lr}
+15 4B        // ldr   r3, [pc, #84]
+85 B0        // sub   sp, #20
+01 93        // str   r3, [sp, #4]
+15 4B        // ldr   r3, [pc, #84]
+03 90        // str   r0, [sp, #12]
+02 93        // str   r3, [sp, #8]
+03 99        // ldr   r1, [sp, #12]
+93 00        // lsls  r3, r2, #2
+CB 18        // adds  r3, r1, r3
+00 93        // str   r3, [sp, #0]
+00 23        // movs  r3, #0
+13 E0        // b.n   12c <matmul+0x44>
+01 98        // ldr   r0, [sp, #4]
+AE 00        // lsls  r6, r5, #2
+30 58        // ldr   r0, [r6, r0]
+8E 00        // lsls  r6, r1, #2
+84 46        // mov   ip, r0
+02 98        // ldr   r0, [sp, #8]
+03 31        // adds  r1, #3
+36 58        // ldr   r6, [r6, r0]
+60 46        // mov   r0, ip
+46 43        // muls  r6, r0
+01 35        // adds  r5, #1
+A4 19        // adds  r4, r4, r6
+B9 42        // cmp   r1, r7
+F1 D1        // bne.n 104 <matmul+0x1c>
+00 98        // ldr   r0, [sp, #0]
+99 00        // lsls  r1, r3, #2
+01 33        // adds  r3, #1
+44 50        // str   r4, [r0, r1]
+03 2B        // cmp   r3, #3
+05 D0        // beq.n 138 <matmul+0x50>
+1F 00        // movs  r7, r3
+19 00        // movs  r1, r3
+15 00        // movs  r5, r2
+00 24        // movs  r4, #0
+09 37        // adds  r7, #9
+E5 E7        // b.n   104 <matmul+0x1c>
+D2 18        // adds  r2, r2, r3
+09 2A        // cmp   r2, #9
+DC D1        // bne.n f8 <matmul+0x10>
+05 B0        // add   sp, #20
+F0 BD        // pop   {r4, r5, r6, r7, pc}
+C0 46        // nop
+28 00 00 20  // .word 0x20000028
+04 00 00 20  // .word 0x20000004
+// main:
+F0 B5        // push  {r4, r5, r6, r7, lr}
+8B B0        // sub   sp, #44
+FF F7 9E FF  // bl    90 <fnv1a>
+1F 4B        // ldr   r3, [pc, #124]
+18 60        // str   r0, [r3, #0]
+1F 4B        // ldr   r3, [pc, #124]
+C4 18        // adds  r4, r0, r3
+63 42        // negs  r3, r4
+5C 41        // adcs  r4, r3
+1E 4B        // ldr   r3, [pc, #120]
+18 68        // ldr   r0, [r3, #0]
+FF F7 A6 FF  // bl    b4 <horner>
+1D 4B        // ldr   r3, [pc, #116]
+18 60        // str   r0, [r3, #0]
+1D 4B        // ldr   r3, [pc, #116]
+98 42        // cmp   r0, r3
+01 D1        // bne.n 176 <main+0x2a>
+02 23        // movs  r3, #2
+1C 43        // orrs  r4, r3
+1C 4E        // ldr   r6, [pc, #112]
+30 68        // ldr   r0, [r6, #0]
+FF F7 AB FF  // bl    d4 <factorial>
+05 00        // movs  r5, r0
+70 68        // ldr   r0, [r6, #4]
+FF F7 A7 FF  // bl    d4 <factorial>
+19 4B        // ldr   r3, [pc, #100]
+1D 60        // str   r5, [r3, #0]
+19 4B        // ldr   r3, [pc, #100]
+18 60        // str   r0, [r3, #0]
+19 4B        // ldr   r3, [pc, #100]
+9D 42        // cmp   r5, r3
+04 D1        // bne.n 19e <main+0x52>
+18 4B        // ldr   r3, [pc, #96]
+98 42        // cmp   r0, r3
+01 D1        // bne.n 19e <main+0x52>
+04 23        // movs  r3, #4
+1C 43        // orrs  r4, r3
+01 A8        // add   r0, sp, #4
+FF F7 A2 FF  // bl    e8 <matmul>
+01 23        // movs  r3, #1
+15 49        // ldr   r1, [pc, #84]
+15 4E        // ldr   r6, [pc, #84]
+16 4D        // ldr   r5, [pc, #88]
+01 AA        // add   r2, sp, #4
+10 68        // ldr   r0, [r2, #0]
+77 58        // ldr   r7, [r6, r1]
+08 60        // str   r0, [r1, #0]
+01 CA        // ldmia r2!, {r0}
+04 31        // adds  r1, #4
+C0 1B        // subs  r0, r0, r7
+47 42        // negs  r7, r0
+78 41        // adcs  r0, r7
+03 40        // ands  r3, r0
+A9 42        // cmp   r1, r5
+F4 D1        // bne.n 1ae <main+0x62>
+80 22        // movs  r2, #128
+00 20        // movs  r0, #0
+DB 00        // lsls  r3, r3, #3
+23 43        // orrs  r3, r4
+92 05        // lsls  r2, r2, #22
+13 60        // str   r3, [r2, #0]
+0B B0        // add   sp, #44
+F0 BD        // pop   {r4, r5, r6, r7, pc}
+00 02 00 20  // .word 0x20000200
+22 A1 47 A3  // .word 0xa347a122
+54 00 00 20  // .word 0x20000054
+04 02 00 20  // .word 0x20000204
+3D 4B E3 16  // .word 0x16e34b3d
+4C 00 00 20  // .word 0x2000004c
+08 02 00 20  // .word 0x20000208
+0C 02 00 20  // .word 0x2000020c
+00 CC 28 73  // .word 0x7328cc00
+00 00 B4 82  // .word 0x82b40000
+10 02 00 20  // .word 0x20000210
+F8 FF FF DF  // .word 0xdffffff8
+34 02 00 20  // .word 0x20000234
+// want_c.0:
+// The initial values of the initialized globals (.data), which
+// startup.s copies to SRAM:
+DE FF 44 23  // .word 0x2344ffde
+2D 96 FF 7F  // .word 0x7fff962d
+60 A3 FD FF  // .word 0xfffda360
+FE FF 01 00  // .word 0x0001fffe
+F8 FF FE FF  // .word 0xfffefff8
+F9 7F FF 7F  // .word 0x7fff7ff9
+14 00 FE FF  // .word 0xfffe0014
+05 00 01 00  // .word 0x00010005
+00 80 0B 80  // .word 0x800b8000
+FE FF FF FF  // .word 0xfffffffe
+01 00 01 00  // .word 0x00010001
+09 00 00 00  // .word 0x00000009
+04 00 00 00  // .word 0x00000004
+01 00 00 80  // .word 0x80000001
+00 80 00 00  // .word 0x00008000
+00 00 01 00  // .word 0x00010000
+FD FF FF FF  // .word 0xfffffffd
+01 00 00 00  // .word 0x00000001
+03 00 00 00  // .word 0x00000003
+F9 FF FF FF  // .word 0xfffffff9
+45 23 01 00  // .word 0x00012345
+FF FF FF 7F  // .word 0x7fffffff
+FF FF FF FF  // .word 0xffffffff
+02 00 00 00  // .word 0x00000002
+00 00 01 00  // .word 0x00010000
+05 00 00 00  // .word 0x00000005
+00 00 00 80  // .word 0x80000000
+0D 00 00 00  // .word 0x0000000d
+14 00 00 00  // .word 0x00000014
+B1 67 56 16  // .word 0x165667b1
+B9 79 37 9E  // .word 0x9e3779b9
+15 7C 4A 7F  // .word 0x7f4a7c15
+6B CA EB 85  // .word 0x85ebca6b
+35 AE B2 C2  // .word 0xc2b2ae35
+2F EB D4 27  // .word 0x27d4eb2f
+4D 55 4C 53  // .word 0x534c554d
+2C 20 66 72  // .word 0x7266202c
+6F 6D 20 43  // .word 0x43206d6f
+21 00 00 00  // .word 0x00000021

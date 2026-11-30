@@ -1,0 +1,37 @@
+// Expected: the pass word (0x20000000: main's registers and flags back after each
+// return), the SVC handler's words (0x04: 0x82, 0x08: 0x41), IRQ0's one run and its
+// LED value (0x0c: 1, 0x10: 0x3b), the HardFault's one run and the UDF's address
+// (0x14: 1, 0x18: udf_1, from the ELF), and main's three ADDs (0x1c: 3). The rest of
+// SRAM (the stack) isn't checked.
+@00000000 0d
+@00000001 60
+@00000002 0d
+@00000003 60
+@00000004 82
+@00000005 00
+@00000006 00
+@00000007 00
+@00000008 41
+@00000009 00
+@0000000a 00
+@0000000b 00
+@0000000c 01
+@0000000d 00
+@0000000e 00
+@0000000f 00
+@00000010 3b
+@00000011 00
+@00000012 00
+@00000013 00
+@00000014 01
+@00000015 00
+@00000016 00
+@00000017 00
+@00000018 a4
+@00000019 00
+@0000001a 00
+@0000001b 00
+@0000001c 03
+@0000001d 00
+@0000001e 00
+@0000001f 00

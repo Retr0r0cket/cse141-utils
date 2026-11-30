@@ -1,5 +1,5 @@
 #!/bin/bash
-# area_mac.sh <repo> <outdir>: `just area` where yosys has no Tcl (this Mac):
+# area_mac.sh <repo> <outdir>: `just area` where yosys has no Tcl (as on Diego's M1 MacBook Air):
 # scripts/synth.tcl's commands via yosys -p, then scripts/area.py
 set -e
 R=$(cd "$1" && pwd); O=$2; mkdir -p "$O"

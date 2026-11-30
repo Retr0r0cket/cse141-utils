@@ -1,0 +1,235 @@
+// Expected loads and stores on the bus, in order (normal loads aren't checked).
+write addr=20000000 (normal) size=4 data=2a194631
+write addr=20000004 (normal) size=4 data=6e5cb490
+write addr=20000008 (normal) size=4 data=b2a13cf6
+write addr=2000000c (normal) size=4 data=f6e5c55c
+write addr=20000010 (normal) size=4 data=3b2a4dc2
+write addr=20000014 (normal) size=4 data=7f6ed628
+write addr=20000018 (normal) size=4 data=c3b35e8e
+write addr=2000001c (normal) size=4 data=07f7e6f4
+write addr=20000020 (normal) size=4 data=3f24423f
+write addr=20000024 (normal) size=4 data=91e82240
+write addr=20000028 (normal) size=4 data=0bf1db71
+write addr=2000002c (normal) size=4 data=7258a80a
+write addr=20000030 (normal) size=4 data=d8bf74a3
+write addr=20000034 (normal) size=4 data=3f26413c
+write addr=20000038 (normal) size=4 data=a58d0dd5
+write addr=2000003c (normal) size=4 data=0bf3da6e
+write addr=20000040 (normal) size=4 data=54305854
+write addr=20000044 (normal) size=4 data=dcb96920
+write addr=20000048 (normal) size=4 data=fbfd8491
+write addr=2000004c (normal) size=4 data=edcb8ab8
+write addr=20000050 (normal) size=4 data=76549b84
+write addr=20000054 (normal) size=4 data=feddac50
+write addr=20000058 (normal) size=4 data=8766bd1c
+write addr=2000005c (normal) size=4 data=0fefcde8
+write addr=20000060 (normal) size=4 data=693c6e69
+write addr=20000064 (normal) size=4 data=13e7c368
+write addr=20000068 (normal) size=4 data=be931867
+write addr=2000006c (normal) size=4 data=68596d24
+write addr=20000070 (normal) size=4 data=13e9c265
+write addr=20000074 (normal) size=4 data=be951764
+write addr=20000078 (normal) size=4 data=69406c63
+write addr=2000007c (normal) size=4 data=13ebc162
+write addr=20000080 (normal) size=4 data=7e48847e
+write addr=20000084 (normal) size=4 data=4b161db0
+write addr=20000088 (normal) size=4 data=17e3b6e2
+write addr=2000008c (normal) size=4 data=e4b15014
+write addr=20000090 (normal) size=4 data=d6fbdbf9
+write addr=20000094 (normal) size=4 data=7e4c8278
+write addr=20000098 (normal) size=4 data=4b1a1baa
+write addr=2000009c (normal) size=4 data=17e7b4dc
+write addr=200000a0 (normal) size=4 data=93549a93
+write addr=200000a4 (normal) size=4 data=824477f8
+write addr=200000a8 (normal) size=4 data=7134555d
+write addr=200000ac (normal) size=4 data=602432c2
+write addr=200000b0 (normal) size=4 data=4f141027
+write addr=200000b4 (normal) size=4 data=47e4d110
+write addr=200000b8 (normal) size=4 data=2cf3caf1
+write addr=200000bc (normal) size=4 data=1be3a856
+write addr=200000c0 (normal) size=4 data=a860b0a8
+write addr=200000c4 (normal) size=4 data=b972d240
+write addr=200000c8 (normal) size=4 data=ca84f3d8
+write addr=200000cc (normal) size=4 data=db971570
+write addr=200000d0 (normal) size=4 data=eca93708
+write addr=200000d4 (normal) size=4 data=fdbb58a0
+write addr=200000d8 (normal) size=4 data=bb144c69
+write addr=200000dc (normal) size=4 data=1fdf9bd0
+write addr=200000e0 (normal) size=4 data=bd6cc6bd
+write addr=200000e4 (normal) size=4 data=f0a12c88
+write addr=200000e8 (normal) size=4 data=23d59253
+write addr=200000ec (normal) size=4 data=5709f81e
+write addr=200000f0 (normal) size=4 data=8a3e5de9
+write addr=200000f4 (normal) size=4 data=bd72c3b4
+write addr=200000f8 (normal) size=4 data=f0a7297f
+write addr=200000fc (normal) size=4 data=308a4e04
+write addr=20000f00 (normal) size=4 data=03000007
+write addr=20000f04 (normal) size=4 data=0402030b
+write addr=20000f08 (normal) size=4 data=0504060f
+write addr=20000f0c (normal) size=4 data=06060913
+write addr=20000100 (normal) size=4 data=0b151d21
+write addr=20000104 (normal) size=4 data=1930434c
+write addr=20000108 (normal) size=4 data=00010a19
+write addr=2000010c (normal) size=4 data=417eb3d2
+write addr=20000110 (normal) size=4 data=5bb1fe2d
+write addr=20000114 (normal) size=4 data=00011040
+write addr=20000118 (normal) size=4 data=39648f76
+write addr=2000011c (normal) size=4 data=5193d3c9
+write addr=20000120 (normal) size=4 data=00010810
+write addr=20000124 (normal) size=4 data=8e0a809f
+write addr=20000128 (normal) size=4 data=b251e922
+write addr=2000012c (normal) size=4 data=00010e31
+read  addr=20000f04 (normal) size=4
+write addr=20000130 (normal) size=4 data=090b9f99
+read  addr=20000f08 (normal) size=4
+write addr=20000134 (normal) size=4 data=9022a4bd
+read  addr=20000f0c (normal) size=4
+write addr=20000138 (normal) size=4 data=51365769
+read  addr=20000f00 (normal) size=4
+write addr=2000013c (normal) size=4 data=6ac9a395
+read  addr=20000f04 (normal) size=4
+write addr=20000140 (normal) size=4 data=424508f9
+read  addr=20000f08 (normal) size=4
+write addr=20000144 (normal) size=4 data=c69cb4e1
+read  addr=20000f0c (normal) size=4
+write addr=20000148 (normal) size=4 data=e268f481
+read  addr=20000f00 (normal) size=4
+write addr=2000014c (normal) size=4 data=033a4c75
+read  addr=20000f04 (normal) size=4
+write addr=20000150 (normal) size=4 data=64354279
+read  addr=20000f08 (normal) size=4
+write addr=20000154 (normal) size=4 data=4426f87d
+read  addr=20000f0c (normal) size=4
+write addr=20000158 (normal) size=4 data=5d33dee1
+read  addr=20000f00 (normal) size=4
+write addr=2000015c (normal) size=4 data=2a000031
+write addr=20000160 (normal) size=4 data=bfe30e58
+write addr=20000164 (normal) size=4 data=e066fd30
+write addr=20000168 (normal) size=4 data=04080400
+write addr=2000016c (normal) size=4 data=86a2f8c0
+write addr=20000170 (normal) size=4 data=124cf580
+write addr=20000174 (normal) size=4 data=02010000
+write addr=20000178 (normal) size=4 data=716bf600
+write addr=2000017c (normal) size=4 data=0b100c00
+write addr=20000180 (normal) size=4 data=80400000
+write addr=20000184 (normal) size=4 data=6e013000
+write addr=20000188 (normal) size=4 data=1dc36000
+write addr=2000018c (normal) size=4 data=10000000
+write addr=20000190 (normal) size=4 data=8e2d02f7
+write addr=20000194 (normal) size=4 data=d6a3a452
+write addr=20000198 (normal) size=4 data=29c40b71
+write addr=2000019c (normal) size=4 data=8bcd3b38
+write addr=200001a0 (normal) size=4 data=f88030c3
+write addr=200001a4 (normal) size=4 data=2c3bf3e4
+write addr=200001a8 (normal) size=4 data=f6227009
+write addr=200001ac (normal) size=4 data=8711b9c4
+write addr=200001b0 (normal) size=4 data=2ec60069
+write addr=200001b4 (normal) size=4 data=cd2ca16a
+write addr=200001b8 (normal) size=4 data=82583f55
+write addr=200001bc (normal) size=4 data=31623100
+write addr=200001c0 (normal) size=4 data=6260aa21
+write addr=200001c4 (normal) size=4 data=9d9f5679
+write addr=20000f10 (normal) size=4 data=6260a9d4
+read  addr=20000f10 (normal) size=4
+write addr=200001c8 (normal) size=4 data=6260a9d4
+write addr=20000f14 (normal) size=4 data=0000004d
+write addr=20000f15 (normal) size=1 data=d4
+write addr=20000f16 (normal) size=2 data=a9d4
+read  addr=20000f14 (normal) size=4
+write addr=200001cc (normal) size=4 data=a9d4d44d
+write addr=200001d0 (normal) size=4 data=0000004a
+write addr=200001d4 (normal) size=4 data=00000050
+write addr=20000f10 (normal) size=4 data=fffffffd
+read  addr=20000f10 (normal) size=4
+write addr=200001d8 (normal) size=4 data=fffffffd
+write addr=20000f14 (normal) size=4 data=0000004d
+write addr=20000f15 (normal) size=1 data=fd
+write addr=20000f16 (normal) size=2 data=fffd
+read  addr=20000f14 (normal) size=4
+write addr=200001dc (normal) size=4 data=fffdfd4d
+write addr=200001e0 (normal) size=4 data=0000004e
+write addr=200001e4 (normal) size=4 data=0000004c
+write addr=20000f10 (normal) size=4 data=00000001
+read  addr=20000f10 (normal) size=4
+write addr=200001e8 (normal) size=4 data=00000001
+write addr=20000f14 (normal) size=4 data=0000004d
+write addr=20000f15 (normal) size=1 data=01
+write addr=20000f16 (normal) size=2 data=0001
+read  addr=20000f14 (normal) size=4
+write addr=200001ec (normal) size=4 data=0001014d
+write addr=20000f24 (normal) size=4 data=2468ace0
+write addr=20000f20 (normal) size=4 data=6a000790
+read  addr=20000f20 (normal) size=4
+write addr=200001f0 (normal) size=4 data=6a000790
+read  addr=20000f20 (normal) size=4
+write addr=200001f4 (normal) size=4 data=6a000790
+read  addr=20000f24 (normal) size=4
+write addr=200001f8 (normal) size=4 data=2468ace0
+write addr=20000f20 (normal) size=4 data=e20003c8
+read  addr=20000f20 (normal) size=4
+write addr=200001fc (normal) size=4 data=e20003c8
+read  addr=20000f20 (normal) size=4
+write addr=20000200 (normal) size=4 data=e20003c8
+read  addr=20000f24 (normal) size=4
+write addr=20000204 (normal) size=4 data=2468ace0
+write addr=20000f20 (normal) size=4 data=5a000004
+read  addr=20000f20 (normal) size=4
+write addr=20000208 (normal) size=4 data=5a000004
+read  addr=20000f20 (normal) size=4
+write addr=2000020c (normal) size=4 data=5a000004
+read  addr=20000f24 (normal) size=4
+write addr=20000210 (normal) size=4 data=2468ace0
+write addr=20000f20 (normal) size=1 data=6b
+read  addr=20000f20 (normal) size=4
+write addr=20000214 (normal) size=4 data=5a00006b
+write addr=20000f20 (normal) size=1 data=6b
+read  addr=20000f20 (normal) size=4
+write addr=20000218 (normal) size=4 data=5a00006b
+write addr=2000021c (normal) size=4 data=00000006
+write addr=20000220 (normal) size=4 data=00000006
+write addr=20000224 (normal) size=4 data=00000008
+write addr=20000228 (normal) size=4 data=00000008
+write addr=2000022c (normal) size=4 data=00000006
+write addr=20000230 (normal) size=4 data=00000006
+write addr=20000234 (normal) size=4 data=0000000a
+write addr=20000238 (normal) size=4 data=0000000a
+write addr=2000023c (normal) size=4 data=00000009
+write addr=20000240 (normal) size=4 data=00000000
+write addr=20000244 (normal) size=4 data=00000000
+write addr=20000248 (normal) size=4 data=00000009
+write addr=2000024c (normal) size=4 data=00000009
+write addr=20000250 (normal) size=4 data=00000000
+write addr=20000254 (normal) size=4 data=00000000
+write addr=20000258 (normal) size=4 data=00000009
+write addr=2000025c (normal) size=4 data=00000000
+write addr=20000260 (normal) size=4 data=00000009
+write addr=20000264 (normal) size=4 data=00000009
+write addr=20000268 (normal) size=4 data=00000000
+write addr=2000026c (normal) size=4 data=00000000
+write addr=20000270 (normal) size=4 data=00000009
+write addr=20000274 (normal) size=4 data=00000000
+write addr=20000278 (normal) size=4 data=00000009
+write addr=2000027c (normal) size=4 data=00000009
+write addr=20000280 (normal) size=4 data=00000000
+write addr=20000284 (normal) size=4 data=00000000
+write addr=20000288 (normal) size=4 data=00000009
+write addr=2000028c (normal) size=4 data=00000000
+write addr=20000290 (normal) size=4 data=00000009
+write addr=20000294 (normal) size=4 data=00000009
+write addr=20000298 (normal) size=4 data=00000000
+write addr=2000029c (normal) size=4 data=0000001e
+write addr=200002a0 (normal) size=4 data=00020001
+write addr=200002a4 (normal) size=4 data=00000001
+write addr=200002a8 (normal) size=4 data=0000001f
+write addr=200002ac (normal) size=4 data=00020001
+write addr=200002b0 (normal) size=4 data=00000002
+write addr=200002b4 (normal) size=4 data=cfd41b91
+write addr=200002b8 (normal) size=4 data=7328cc00
+write addr=200002bc (normal) size=4 data=00000005
+write addr=200002c0 (normal) size=4 data=00000000
+write addr=200002c4 (normal) size=4 data=5384540f
+write addr=200002c8 (normal) size=4 data=3794d5d7
+write addr=200002cc (normal) size=4 data=26d2275f
+write addr=200002d0 (normal) size=4 data=79e35aa7
+write addr=200002d4 (normal) size=4 data=170671af
+write addr=200002d8 (normal) size=4 data=1dfcde77

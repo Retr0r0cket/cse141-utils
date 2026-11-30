@@ -9,13 +9,15 @@
 //      memory, branches, the immediate and a B's target. Anything out of scope must do
 //      nothing at all.
 //   2. The BL decoder (rtl/decode/branch_link_decoder.sv), on random BLs from random addresses,
-//      against the ARM formula for the offset (I1 = NOT(J1 EOR S), ...) and the link.
+//      against the ARM formula for the offset (I1 = NOT(J1 EOR S), ...) and the link, and
+//      BL's controls from fetch's wide_decoder.
 //   3. The decode stage (rtl/decode/decode_stage.sv) as a whole, against a model of
 //      ID/EX: random instructions (BL halves among them), random register values,
 //      forwarding selects, hazard stalls, flushes, holds and bus waits. Every operand:
 //      PC reads as + 4, Align(PC, 4) for ADR and LDR literal, BLX's and BL's links, a
 //      store's data; every target: BX, MOV PC, ADD PC, BL; BL's halves joined, with a
-//      bubble for the first.
+//      bubble for the first. IF/ID also holds each halfword's controls as a 32-bit
+//      instruction's second half, as fetch makes them (wide_decoder).
 //
 //   just test decode_tb
 
@@ -68,6 +70,13 @@ module decode_tb;
       kind = "halt (UDF #0)";
       c.halt = 1;
 
+    // CPSIE I, CPSID I (week 8): PRIMASK is written in writeback, and the CPS
+    // is a branch to the next instruction, so fetch restarts behind it (an
+    // interrupt it unmasks is taken before anything after it)
+    end else if (i[15:5] == 11'b1011_0110_011) begin
+      kind = "CPS";
+      c.branch = 1;
+
     // Shift (immediate), add, subtract, move, compare: 00xxxx
     end else if (i[15:14] == 2'b00) begin
       if (i[13] == 0 && i[12:11] != 2'b11) begin
@@ -102,12 +111,10 @@ module decode_tb;
     // Data processing: 010000
     end else if (i[15:10] == 6'b010000) begin
       kind = "data processing";
-      if (i[9:6] != 4'b1101) begin  // (1101 is MUL: out of scope)
-        c.set_flags = 1;
-        c.rs1 = lo0; c.rs1_read = 1;
-        c.rs2 = lo3; c.rs2_read = 1;
-        c.reg_write = 1; c.rd = lo0;
-      end
+      c.set_flags = 1;
+      c.rs1 = lo0; c.rs1_read = 1;
+      c.rs2 = lo3; c.rs2_read = 1;
+      c.reg_write = 1; c.rd = lo0;
       case (i[9:6])
         4'b0000: c.alu = fn_logic(LogicAnd, 0);
         4'b0001: c.alu = fn_logic(LogicEor, 0);
@@ -122,7 +129,7 @@ module decode_tb;
         4'b1010: begin c.alu = fn_sub(); c.reg_write = 0; end                        // CMP
         4'b1011: begin c.alu = fn_add(0, CinZero); c.reg_write = 0; end              // CMN
         4'b1100: c.alu = fn_logic(LogicOrr, 0);
-        4'b1101: kind = "MUL (out of scope)";
+        4'b1101: begin c.alu = fn_lsl();  c.rs2_in_decode = 1; c.mul = 1; kind = "MUL"; end  // the left shifter, times Rn
         4'b1110: c.alu = fn_logic(LogicAnd, 1);                                      // BIC
         default: begin c.alu = fn_mvn(); c.a_sel = ASelZero; c.rs1_read = 0; end     // MVN
       endcase
@@ -382,7 +389,9 @@ module decode_tb;
   pc_t         bl_target;
 
   branch_link_decoder bl (.second_half_i(bl_second), .first_half_i(bl_first), .bl_pc_i(bl_at),
-                 .ctrl_o(bl_ctrl), .link_addr_o(bl_link), .target_o(bl_target));
+                 .link_addr_o(bl_link), .target_o(bl_target));
+  wide_decoder bl_wide (.first_half_i(bl_first), .second_half_i(bl_second), .spsel_i(1'b0),
+                        .ctrl_o(bl_ctrl));
 
   function automatic logic [31:0] bl_offset(logic [10:0] first, logic [15:0] second);
     logic s, j1, j2, i1, i2;
@@ -461,10 +470,15 @@ module decode_tb;
   assign rdata2 = regs[raddr2];
   assign rdata3 = regs[raddr3];
 
+  logic        bl_pending;
+  logic [10:0] bl_prefix;
+  ctrl_t       m_wide_ctrl;       // IF/ID's 32-bit controls (the model's, below)
   decode_stage dut (
     .clk_i              (clk), .reset_i(reset), .bus_stall_i(bus_stall),
+    .bl_pending_o       (bl_pending), .bl_prefix_o(bl_prefix),
     .if_id_valid_i      (if_id_valid), .if_id_instr_i(if_id_instr), .if_id_pc_i(if_id_pc),
     .if_id_pc_plus4_i   (if_id_pc_plus4), .if_id_ctrl_i(if_id_ctrl), .if_id_imm_i(if_id_imm),
+    .if_id_wide_ctrl_i  (m_wide_ctrl),
     .if_id_target_i     (if_id_target), .advance_o(advance), .step_o(step), .flush_i(flush), .hold_i(hold),
     .id_valid_o         (id_valid), .id_ctrl_o(id_ctrl), .hazard_stall_i(hazard_stall),
     .id_fwd_a_i         (id_fwd_a), .id_fwd_b_i(id_fwd_b), .id_fwd_store_i(id_fwd_store),
@@ -511,6 +525,27 @@ module decode_tb;
   logic [10:0] m_first;
   logic [31:0] m_first_at;
 
+  // Week 8: a first half followed by anything but a BL's second half is a 32-bit
+  // system instruction (MSR, MRS, ISB, or undefined), whose controls come from
+  // system_decoder (as each halfword's come from the decoders part 1 checks)
+  ctrl_t       m_sys_ctrl;
+  logic [31:0] m_sys_b;
+  system_decoder model_sys (.first_half_i(m_first), .second_half_i(if_id_instr), .spsel_i(1'b0),
+                            .ctrl_o(m_sys_ctrl), .b_o(m_sys_b));
+
+  // What fetch puts in IF/ID as the halfword's 32-bit controls (decode uses them with a
+  // first half waiting): a BL's controls, or a system instruction's
+  always_comb begin
+    if (if_id_instr[15:14] == 2'b11 && if_id_instr[12]) begin
+      m_wide_ctrl = '0;
+      m_wide_ctrl.branch = 1; m_wide_ctrl.cond = CondAl; m_wide_ctrl.alu = fn_mov();
+      m_wide_ctrl.a_sel = ASelZero; m_wide_ctrl.b_link = 1; m_wide_ctrl.mem_size = SizeWord;
+      m_wide_ctrl.reg_write = 1; m_wide_ctrl.rd = 14;
+    end else begin
+      m_wide_ctrl = m_sys_ctrl;
+    end
+  end
+
   task automatic model_edge();
     logic        go, adv, keep, first, second;
     logic [31:0] address, pc4, v1, v2;
@@ -531,21 +566,24 @@ module decode_tb;
     second  = m_pending && if_id_instr[15:14] == 2'b11 && if_id_instr[12];
     address = pc_addr(if_id_pc);
     pc4     = (address + 4) & 32'h1FFF_FFFF;
-    v1 = id_fwd_a ? ex_mem_result : (if_id_ctrl.rs1 == 15) ? pc4 : regs[if_id_ctrl.rs1];
-    v2 = id_fwd_b ? ex_mem_result : (if_id_ctrl.rs2 == 15) ? pc4 : regs[if_id_ctrl.rs2];
+    // The controls decode sends: a BL's, a 32-bit system instruction's, or the halfword's
+    if (second) begin
+      c = '0;
+      c.branch = 1; c.cond = CondAl; c.alu = fn_mov(); c.a_sel = ASelZero; c.b_link = 1;
+      c.mem_size = SizeWord; c.reg_write = 1; c.rd = 14;
+    end else if (m_pending) c = m_sys_ctrl;
+    else c = if_id_ctrl;
+    // Registers are read by those controls (MSR reads Rn; MRS may read SP)
+    v1 = id_fwd_a ? ex_mem_result : (c.rs1 == 15) ? pc4 : regs[c.rs1];
+    v2 = id_fwd_b ? ex_mem_result : (c.rs2 == 15) ? pc4 : regs[c.rs2];
 
     if (flush || (!hold && (!go || first))) begin
       if (m_fwd_a) m_a = ex_mem_result;   // A held base that execute was forwarding
       m_valid = 0; m_ctrl = '0; m_fwd_a = 0; m_fwd_b = 0; m_fwd_store = 0; m_branch_target = 0;
     end else if (!hold) begin
-      if (second) begin
-        c = '0;
-        c.branch = 1; c.cond = CondAl; c.alu = fn_mov(); c.a_sel = ASelZero; c.b_link = 1;
-        c.mem_size = SizeWord; c.reg_write = 1; c.rd = 14;
-      end else c = if_id_ctrl;
       m_valid = 1;
       m_ctrl  = c;
-      m_pc    = second ? to_pc(m_first_at) : if_id_pc;
+      m_pc    = m_pending ? to_pc(m_first_at) : if_id_pc;
       if (keep) begin
         if (m_fwd_a) m_a = ex_mem_result;
       end else case (c.a_sel)
@@ -556,11 +594,13 @@ module decode_tb;
       if (second)      m_b = ((m_first_at + 4) & 32'h1FFF_FFFF) | 1;   // BL's link
       else if (c.b_link) m_b = ((address + 2) & 32'h1FFF_FFFF) | 1;    // BLX's
       else if (c.b_imm)  m_b = 32'(if_id_imm);
+      else if (c.mrs)    m_b = m_sys_b;                                // SYSm
       else               m_b = v2;
-      m_store = id_fwd_store ? ex_mem_result : regs[if_id_ctrl.rd];
+      m_store = id_fwd_store ? ex_mem_result : regs[c.rd];
       m_fwd_a = ex_fwd_a; m_fwd_b = ex_fwd_b; m_fwd_store = ex_fwd_store;
       m_branch_target = c.branch;
       if (second)            m_target = to_pc(m_first_at + 4 + bl_offset(m_first, if_id_instr));
+      else if (c.serialize)  m_target = to_pc(address + 2);   // MSR, CPS, ISB: the next instruction
       else if (c.branch_reg) m_target = to_pc(v2);
       else if (c.branch_add) m_target = to_pc(pc4 + v2);
       else                   m_target = to_pc(b_target(if_id_instr, address));

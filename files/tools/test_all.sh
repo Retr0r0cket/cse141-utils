@@ -87,7 +87,7 @@ test_programs() {
   local out
   out=$(just test-programs 2>&1)
   echo "$out"
-  echo "$out" | grep -q 'All test programs passed' && echo "$out" | grep -q '(within budget)'
+  echo "$out" | grep -q 'All test programs passed' && echo "$out" | grep -qE '\(within budget\)|every one within its budget'
 }
 
 restarts() {
