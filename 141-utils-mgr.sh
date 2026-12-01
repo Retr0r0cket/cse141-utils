@@ -2,6 +2,7 @@
 # Share the CSE 141 project tools between repos (see README.md).
 #
 #   141-utils-mgr.sh install [--force] [--no-hook] [REPO]   copy the shared files into REPO (pull)
+#   141-utils-mgr.sh adopt   [--force] [--no-hook] [REPO]   install after the fact: copy nothing in
 #   141-utils-mgr.sh push    [--force] [--no-remote] [REPO] copy REPO's committed changes back here
 #   141-utils-mgr.sh status  [REPO]                         what differs, file by file
 #
@@ -18,6 +19,17 @@
 # over newer ones. The branch is `git config cse141-utils.branch` in REPO if set, else the
 # default branch of REPO's origin, else main. Pulling into other repos is up to you: run install
 # there when you want them.
+#
+# Deletions sync too (a rename is one, and an addition). A file deleted here since REPO last
+# synced it is deleted from REPO by install, if REPO hasn't changed it; one REPO's last commit
+# doesn't have any more is deleted here by push, if it hasn't changed here. Otherwise it's kept,
+# and reported. install leaves what REPO has deleted deleted, unless --force.
+#
+# adopt is install for a repo that already has the files, and has changed, moved or deleted some
+# before the manager was ever installed there. It adds the hook and the link but leaves every
+# shared file as it is, and works out what each was last synced at: the newest version of it here
+# that's also in REPO's history. (A file with none is left unrecorded: status calls it changed in
+# both, and push leaves it alone.) What's already recorded is kept, unless --force.
 #
 # push takes REPO's files as of its last commit (not uncommitted edits): every shared file it
 # changed, and new files where shared files live (tools/, test_programs/custom and stress/,
@@ -38,7 +50,7 @@ FILES=$UTILS/files
 # The course's own testbenches: never shared, never touched
 COURSE_FILES='testbench/program_tb.sv testbench/manager_tb.sv testbench/counter_apb_tb.sv'
 
-usage() { sed -n '2,6p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
+usage() { sed -n '2,7p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
 
 cmd=${1:-}; [ -n "$cmd" ] || usage; shift
 force=0 hook=1 remote=1 quiet=0 repo=
@@ -74,6 +86,8 @@ hash_file() { shasum -a 256 < "$1" | cut -d' ' -f1; }
 hash_head() { git -C "$repo" show "HEAD:$1" | shasum -a 256 | cut -d' ' -f1; }
 in_head()   { git -C "$repo" cat-file -e "HEAD:$1" 2>/dev/null; }
 lock_get()  { awk -F'\t' -v p="$1" '$2 == p { print $1 }' "$lock"; }
+lock_del() { awk -F'\t' -v p="$1" '$2 != p' "$lock" > "$lock.new" && mv "$lock.new" "$lock"; }
+locked() { cut -f2 "$lock"; }
 lock_set() {
   awk -F'\t' -v p="$1" '$2 != p' "$lock" > "$lock.new"
   printf '%s\t%s\n' "$2" "$1" >> "$lock.new"
@@ -143,11 +157,12 @@ link_self() {
 }
 
 do_install() {
-  local rel src dst up cur was n_new=0 n_upd=0 n_kept=0
+  local rel src dst up cur was n_new=0 n_upd=0 n_kept=0 n_gone=0 n_del=0
   while read -r rel; do
     src=$FILES/$rel dst=$repo/$rel
     up=$(hash_file "$src")
     if [ ! -e "$dst" ]; then
+      if [ -n "$(lock_get "$rel")" ] && [ "$force" = 0 ]; then n_gone=$((n_gone + 1)); continue; fi
       mkdir -p "$(dirname "$dst")"; cp -p "$src" "$dst"; lock_set "$rel" "$up"
       n_new=$((n_new + 1)); continue
     fi
@@ -161,7 +176,49 @@ do_install() {
       n_kept=$((n_kept + 1))
     fi
   done < <(shared_here)
-  say "installed into $repo: $n_new new, $n_upd updated, $n_kept kept as they were"
+  # What's gone from here since REPO synced it
+  while read -r rel; do
+    [ ! -e "$FILES/$rel" ] || continue
+    dst=$repo/$rel
+    # (Recorded until REPO commits the deletion: else its next push would share the file again)
+    if [ ! -e "$dst" ]; then in_head "$rel" || lock_del "$rel"
+    elif [ "$(hash_file "$dst")" = "$(lock_get "$rel")" ] || [ "$force" = 1 ]; then
+      rm "$dst"; in_head "$rel" || lock_del "$rel"; n_del=$((n_del + 1))
+      say "deleted $rel (deleted in cse141-utils)"
+      ( cd "$repo" && rmdir -p "$(dirname "$rel")" 2> /dev/null ) || true
+    else
+      say "kept    $rel (deleted in cse141-utils, but changed here: --force to delete it)"
+      n_kept=$((n_kept + 1))
+    fi
+  done < <(locked)
+  say "installed into $repo: $n_del deleted, $n_new new, $n_upd updated, $n_kept kept as they were, $n_gone left deleted"
+  link_self
+  if [ "$hook" = 1 ]; then install_hook; fi
+}
+
+# Every version of a path in a repo's history (the newest first), as blob ids
+versions() {
+  git -C "$1" log --format= --raw --no-abbrev --no-renames -m HEAD -- "$2" | awk '$4 !~ /^0+$/ && !seen[$4]++ { print $4 }'
+}
+
+do_adopt() {
+  local rel theirs blob base n=0 n_none=0 n_had=0
+  theirs=$(mktemp)
+  while read -r rel; do
+    if [ -n "$(lock_get "$rel")" ] && [ "$force" = 0 ]; then n_had=$((n_had + 1)); continue; fi
+    versions "$repo" "$rel" > "$theirs"
+    [ -s "$theirs" ] || continue        # REPO never had it: install adds it
+    base=$(versions "$UTILS" "files/$rel" | while read -r blob; do
+      if grep -qxF "$blob" "$theirs"; then echo "$blob"; break; fi
+    done)
+    if [ -n "$base" ]; then
+      lock_set "$rel" "$(git -C "$UTILS" cat-file blob "$base" | shasum -a 256 | cut -d' ' -f1)"; n=$((n + 1))
+    else
+      say "unknown $rel (no version in common: status says it changed in both)"; n_none=$((n_none + 1))
+    fi
+  done < <(shared_here)
+  rm -f "$theirs"
+  say "adopted $repo: $n recorded, $n_had already were, $n_none with no common version; no file changed"
   link_self
   if [ "$hook" = 1 ]; then install_hook; fi
 }
@@ -189,6 +246,10 @@ do_push() {
     if [ "$cur" = "$up" ]; then lock_set "$rel" "$cur"; continue; fi
     was=$(lock_get "$rel")
     if [ -n "$was" ] && [ "$cur" = "$was" ]; then continue; fi   # not changed here: newer upstream
+    if [ -z "$up" ] && [ -n "$was" ] && [ "$force" = 0 ]; then
+      echo "cse141-utils: $rel deleted in cse141-utils but changed here: not pushed (push --force brings it back)" >&2
+      conflicts=$((conflicts + 1)); continue
+    fi
     if [ -n "$up" ] && [ "$up" != "$was" ] && [ "$force" = 0 ]; then
       echo "cse141-utils: $rel changed both here and in cse141-utils: not pushed (install, or push --force)" >&2
       conflicts=$((conflicts + 1)); continue
@@ -200,10 +261,23 @@ do_push() {
     lock_set "$rel" "$cur"
     changed+=("files/$rel")
   done < <({ shared_here; shareable_there; } | sort -u)
+  # What REPO had synced and its last commit no longer has. (Deleted but not committed yet: not now.)
+  while read -r rel; do
+    if in_head "$rel"; then continue; fi
+    src=$FILES/$rel
+    if [ ! -f "$src" ]; then lock_del "$rel"; continue; fi
+    if [ "$(hash_file "$src")" = "$(lock_get "$rel")" ] || [ "$force" = 1 ]; then
+      git -C "$UTILS" rm -q -f -- "files/$rel"; lock_del "$rel"; changed+=("files/$rel")
+    else
+      echo "cse141-utils: $rel deleted in REPO but changed in cse141-utils: kept (push --force deletes it)" >&2
+      conflicts=$((conflicts + 1))
+    fi
+  done < <(locked)
   if [ ${#changed[@]} -eq 0 ]; then say "nothing to push"; return "$((conflicts > 0))"; fi
   local name sha
   name=$(basename "$repo"); sha=$(git -C "$repo" rev-parse --short HEAD)
-  git -C "$UTILS" add -- "${changed[@]}"
+  local f
+  for f in "${changed[@]}"; do if [ -f "$UTILS/$f" ]; then git -C "$UTILS" add -- "$f"; fi; done
   git -C "$UTILS" commit -q -m "Sync ${#changed[@]} file(s) from $name $sha" \
       -m "$(printf '%s\n' "${changed[@]}" | sed 's|^files/||')" -- "${changed[@]}"
   echo "cse141-utils: ${#changed[@]} shared file(s) from $name committed to $UTILS"
@@ -223,7 +297,10 @@ do_status() {
     up=; if [ -f "$src" ]; then up=$(hash_file "$src"); fi
     cur=; if [ -f "$dst" ]; then cur=$(hash_file "$dst"); fi
     was=$(lock_get "$rel")
-    if   [ -z "$up" ];        then st="only here (shared once committed)"
+    if   [ -z "$up" ] && [ -n "$was" ] && [ -z "$cur" ]; then st="deleted in both (commit it)"
+    elif [ -z "$up" ] && [ -n "$was" ] && [ -n "$cur" ]; then st="deleted in cse141-utils (install deletes it, unless changed here)"
+    elif [ -z "$up" ];        then st="only here (shared once committed)"
+    elif [ -z "$cur" ] && [ -n "$was" ]; then st="deleted here (deleted there once committed)"
     elif [ -z "$cur" ];       then st="missing here (install adds it)"
     elif [ "$cur" = "$up" ];  then continue
     elif [ "$cur" = "$was" ]; then st="newer in cse141-utils (install updates it)"
@@ -236,6 +313,7 @@ do_status() {
 
 case "$cmd" in
   install|pull) do_install ;;
+  adopt)        do_adopt ;;
   push)         do_push ;;
   status)       do_status ;;
   *)            usage ;;

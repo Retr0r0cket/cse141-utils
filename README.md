@@ -14,32 +14,38 @@ just --list                  # the shared recipes are in student.just
 ```
 
 `install` copies everything in `files/` to the same place in the project. For example,
-`files/tools/score.py` goes to `tools/score.py`. It also adds a post-commit hook, and links
+`files/tools/fpga/compute_score.py` goes to `tools/fpga/compute_score.py`. It also adds a post-commit hook, and links
 `141-utils-mgr.sh` in the project to this repo's script. The link points into your own checkout,
 so `install` lists it in the project's `.git/info/exclude`: `git add -A` skips it.
+
+In a repo that already has the files (copied in, perhaps changed, moved or deleted since), use
+`adopt` instead of `install`: it adds the hook and the link, and works out from both histories
+what each file was last synced at, without touching any of them.
 
 From then on:
 
 - **Your changes on `main` are shared on commit.** After each commit on the project's main
   branch, the hook copies every shared file that commit changed back into `files/` here. That
-  includes new files where shared files live. It commits them here and pushes this repo, in the
+  includes new files where shared files live, and deletions and renames. It commits them here and pushes this repo, in the
   background. Only committed content goes up, not uncommitted edits.
 - **Commits on other branches aren't shared.** The hook says so and does nothing. A branch can
   have older shared files than the last sync (say, one cut from `main` before a teammate's
   change), and sharing them would overwrite the newer ones here. They're shared once the branch
   is merged into `main` and you commit there, or run `./141-utils-mgr.sh push` yourself.
-- **Pulling others' changes is up to you.** Run `just utils-pull` (or `141-utils-mgr.sh install`) when
-  you want them. A file you've changed locally is kept unless you pass `--force`.
-- `just utils-status` lists every shared file that differs, and how.
+- **Pulling others' changes is up to you.** Run `just utils pull` (or `141-utils-mgr.sh install`) when
+  you want them. A file you've changed locally is kept, and one you've deleted stays deleted,
+  unless you pass `--force`. One deleted here is deleted there, unless you've changed it.
+  Commit the result.
+- `just utils status` lists every shared file that differs, and how.
 
 ## What's shared
 
 | Path | What |
 |---|---|
-| `student.just` | The recipes (the course's `justfile` imports it): `score`, `fmax-parallel`, `fmax-parallel-official`, `test-all`, `ahb-suite`, `gen-stress`, `synthesize-mac` and the other `-mac` recipes, `area-modules`, `branch-stats`, `diagram`, `diagram-check`, `utils-*` |
-| `tools/` | The golden model (`thumb_iss.py`), assembler (`thumb_asm.py`), stress generator, fuzzer, score, parallel and official (Docker) fmax, the AHB-Lite suite, `test_all.sh`, area tools, diagram checks, the LED-exact generator |
+| `student.just` | The recipes (the course's `justfile` imports it): `test-all`, `testing`, `fpga`, `diagram`, `utils`, each taking a command |
+| `tools/` | `testing/` (the program runner and `test_all.sh`, the program generator, the fuzzer, the golden model), `fpga/` (area, fmax, timing, score, the heavy-job lock, the Docker image), `diagram/` (its checks), `oneoff/` (made for one job) |
 | `testbench/` | `ahb_lite_tb` (AHB-Lite protocol checker around `program_tb`), `peripherals_tb` (bus, memory, bridge, LEDs, counter), and the unit testbenches `alu_tb`, `fetch_tb`, `decode_tb` |
-| `test_programs/` | `stress/` (generated, with expected outputs) and `custom/`. Not `submit/`: what's submitted is each week's own (`tools/gen_led_exact.py` still writes week 6's `ledExact` there when run) |
+| `test_programs/` | `stress/` (generated, with expected outputs) and `custom/`. Not `submit/`: what's submitted is each week's own (`tools/oneoff/week6_generate_led_exact.py` still writes week 6's `ledExact` there when run) |
 | `docs/` | `testing.md`, `tools.md`: how all of the above works |
 
 The course's own files are never shared or touched: `justfile`, `scripts/`, `rtl/`, `program_tb`,
@@ -55,13 +61,14 @@ The course's own files are never shared or touched: `justfile`, `scripts/`, `rtl
   runs every `testbench/*_tb.sv`, and skips one whose module isn't in the repo's RTL rather than
   failing it.
 - **Generated programs depend on the golden model, not on a core.** The stress programs'
-  expected outputs come from `tools/thumb_iss.py`, so they're right for any correct core.
-  `just gen-stress --check` confirms they're up to date.
+  expected outputs come from `tools/testing/model/golden_model.py`, so they're right for any correct core.
+  `just testing generate stress --check` confirms they're up to date.
 
 ## 141-utils-mgr.sh
 
 ```
 141-utils-mgr.sh install [--force] [--no-hook] [REPO]   copy the shared files into REPO (pull)
+141-utils-mgr.sh adopt   [--force] [--no-hook] [REPO]   install after the fact: copy nothing in
 141-utils-mgr.sh push    [--force] [--no-remote] [REPO] copy REPO's committed changes back here
 141-utils-mgr.sh status  [REPO]                         what differs, file by file
 ```
@@ -71,6 +78,11 @@ REPO defaults to the repo you're in. What each repo last synced is kept in
 you changed from one that's just older, and how `push` tells a change of yours from one that came
 from another repo.
 
+- **`adopt`** is for a repo that had the files before the manager was installed there. For each
+  one, it records the newest version here that's also in REPO's history as the last synced, so
+  `status`, `push` and `install` then behave as if it had been installed all along. A file with no
+  version in common is left unrecorded ("changed in both"). It changes no file, keeps what's
+  already recorded unless `--force`, and takes about half a minute for a few hundred files.
 - **A file changed in both places since it last synced** isn't overwritten either way. `status`
   says "changed in both". Settle it with `install --force` (take this repo's) or `push --force`
   (take yours).
@@ -82,4 +94,8 @@ from another repo.
   that has the newest shared files.
 - **A different location for this repo:** `install` records its path in the project's git config
   (`cse141-utils.path`). The recipes and the hook use that.
-- **Deleting a shared file** isn't propagated. Remove it from `files/` here too.
+- **Deletions and renames sync too.** A shared file your last commit no longer has is deleted here
+  by `push` (so by the hook). `install` in another repo then deletes its copy. A copy that was
+  changed since it last synced is kept and reported, on either side: `--force` on `install` or
+  `push` takes that side's deletion, and `push --force` from the repo that changed the file
+  brings it back.
