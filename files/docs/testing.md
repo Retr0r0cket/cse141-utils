@@ -5,44 +5,47 @@ system; the AHB-Lite suite runs them again with wait states, under a bus protoco
 programs are compared against a golden model; unit testbenches check single parts exhaustively
 or against a model; and `just test-all` runs everything with one summary.
 
-The golden model is the backbone: `tools/thumb_iss.py`, written from the ARM architecture's
+The golden model is the backbone: `tools/testing/model/golden_model.py`, written from the ARM architecture's
 rules rather than from our RTL, so a test built on it doesn't share the core's mistakes. The
 expected outputs of the stress programs and of `custom/21_mulStalls` come from it. The rest of
 our own are worked out by hand: the exception, interrupt and MUL programs, in
-`tools/custom_expected.py` or in their headers. The exception is `custom/01`–`08`, which predate
-the model (week 4). The model is itself checked (`tools/check_iss.py`) against every program with a
+`tools/testing/generate/generate_programs.py custom` or in their headers. The exception is `custom/01`–`08`, which predate
+the model (week 4). The model is itself checked (`tools/testing/model/check_golden_model.py`) against every program with a
 `.pcs` whose expected files it didn't make, and MULS against hand-computed cases. Programs with
 only a `.results.dmem` aren't part of that check.
 
 ## `just test-all`
 
-`tools/test_all.sh [--quick] [--fuzz N] [--netlist-fuzz N] [--seed S]` runs these steps. Each
+`tools/testing/run/test_all.sh [--quick | --netlist-only] [--fuzz N] [--netlist-fuzz N] [--seed S] [--jobs N]` runs these steps,
+in parallel (every core by default; `--jobs 1` is serial): steps 1 to 4 and the synthesis run in the
+background while the others take turns. Don't change `test_programs/` or `rtl/` during a run. A second run, in any
+worktree, waits its turn and says for what (`run_exclusive.sh`). Each
 step's output goes to `build/test-all/<step>.log`, and the summary lists PASS or FAIL for each.
 It exits 1 if anything fails.
 
 | # | Step | What it checks |
 |---|---|---|
 | 1 | lint | `just lint cpu_core` (Verilator `-Wall`) |
-| 2 | golden model | `tools/check_iss.py`: the ISS agrees with the `.pcs`, `.after.dmem` and `.bus` of every program with a `.pcs` whose expected files it didn't make; `custom/21_mulStalls`'s files (made by the ISS) still match its output; and it gets 10 hand-computed MULS products right (20 runs). The stress programs are skipped (step 3 checks them) |
-| 3 | stress up to date | `tools/gen_stress.py --check`: `test_programs/stress/` is exactly what the generator makes |
+| 2 | golden model | `tools/testing/model/check_golden_model.py`: the ISS agrees with the `.pcs`, `.after.dmem` and `.bus` of every program with a `.pcs` whose expected files it didn't make; `custom/21_mulStalls`'s files (made by the ISS) still match its output; and it gets 10 hand-computed MULS products right (20 runs). The stress programs are skipped (step 3 checks them) |
+| 3 | stress up to date | `tools/testing/generate/generate_programs.py stress --check`: `test_programs/stress/` is exactly what the generator makes |
 | 4 | unit tests | `alu_tb`, `fetch_tb`, `decode_tb`, `peripherals_tb` (below); each prints `PASSED` |
-| 5 | test programs (RTL) | `just test-programs`: every program passes, and the public total is within budget |
-| 6 | reset and rerun | `just test-program-restart` on every program: run, reset, run again, same outputs |
-| 7 | AHB-Lite, with waits (RTL) | `tools/ahb_suite.sh --waits '0 50' --seeds 1` (below) |
-| 8 | random programs (RTL) | `tools/fuzz_cores.py --ref iss`, 500 programs by default |
-| 9 | netlist | `just synthesize-mac` then `test-programs-synth-mac`: every program on the synthesized core |
+| 5 | test programs (RTL) | `tools/testing/run/run_test_programs.py` (the course's own checks): every program passes, and the public total is within budget |
+| 6 | reset and rerun | `run_test_programs.py --restart`: every program (not `submit/`): run, reset, run again, same outputs |
+| 7 | AHB-Lite, with waits (RTL) | `tools/testing/run/run_test_programs.py --ahb --waits '0 50' --seeds 1` (below) |
+| 8 | random programs (RTL) | `tools/testing/fuzz/fuzz_random_programs.py --ref iss`, 500 programs by default |
+| 9 | netlist | a fresh synthesis, then `run_test_programs.py --netlist`: every program on the synthesized core |
 | 10 | AHB-Lite, with waits (netlist) | step 7 on the synthesized core (`--netlist`) |
 | 11 | random programs (netlist) | the same fuzzing on the netlist's simulator (`--dut-exe`), 200 by default |
 
-`--quick` skips steps 9 to 11 (synthesis takes a while). The grading needs every test to pass in
+`--quick` skips the synthesis and steps 9 to 11; `--netlist-only` runs only those. The grading needs every test to pass in
 RTL **and** on the netlist, so run the full suite before submitting.
 
 The course's `just synthesize` (and `test-programs-synth`, `area`, `fmax`) runs `scripts/synth.tcl`
 with `--tcl-scriptfile`, which needs a yosys built with Tcl. Homebrew's OSS CAD Suite yosys has no
 Tcl, and stops at once with "Option 'tcl-scriptfile' does not exist" (check with
-`yosys -h | grep tcl`). On such a machine use the Mac recipes in `student.just`, which run the same
-synthesis commands with `yosys -p`: `just synthesize-mac`, `just test-programs-synth-mac`,
-`just test-program-synth-mac <program>`. Step 9 uses them.
+`yosys -h | grep tcl`). On such a machine use `just fpga area`, which runs the same
+synthesis commands with `yosys -p`, or `just testing programs --netlist [program]`, which
+synthesizes first if the netlist is older than the RTL.
 
 ## Test programs (`test_programs/`)
 
@@ -57,7 +60,8 @@ check-program` compares:
 
 Since week 8, every program starts with the vector table: the core resets by loading SP from
 word 0 and the PC from word 1. Our generated and hand-made programs (`stress`, `custom`, the
-random programs) share one layout, from `tools/thumb_asm.py`: SP = `0x2000_0400`, Reset =
+random programs; not the `.s` ones, which `just assemble` links after the course's
+`startup/vectors.s`) share one layout, from `tools/testing/generate/program_builder.py`: SP = `0x2000_0400`, Reset =
 `0x50`, and every other vector pointing at a `udf #0` stub at `0x4c`. An exception a program
 didn't expect therefore halts at once, and the `.pcs` check fails, instead of the run hanging
 until the cycle limit.
@@ -68,32 +72,32 @@ until the cycle limit.
 | `c` | the course | compiled C programs (peripherals, the counter, SysTick) |
 | `interrupts` | the course | interrupt programs, checked like C programs (no `.pcs`); `01_latency` gives the core's worst interrupt latency, and `.irqs` files drive IRQ0 and IRQ2 |
 | `benchmarks` | the course | the programs with cycle budgets (`.budget`, `.fwd_cycles`) |
-| `custom` | ours | prefetch stress, loads during fetch's start-up, running off the end of Code, BL backwards, ADD PC onto a B, branch corner cases, a saved random program; week 9's IT and misc-control faults and the interrupts around hints and barriers (`09`–`13`), and MUL: candidate 1's quick checks (`14_mulBasics`, `15_mulHazards`), a C program, its stalls, and MUL with exceptions (`20`–`22`, below); MRS MSP/PSP straight after each way SPSEL changes (`23_mrsAfterSpsel`, self-checking, built from its `.s` with `just assemble`) |
-| `stress` | `tools/gen_stress.py` | directed programs for every datapath (below) |
-| `submit/exceptions` | ours | the week 8 menu programs, built from source on every run (below) |
+| `custom` | ours | prefetch stress, loads during fetch's start-up, running off the end of Code, BL backwards, ADD PC onto a B, branch corner cases, a saved random program; week 9's IT and misc-control faults and the interrupts around hints and barriers (`09`–`13`), and MUL: candidate 1's quick checks (`14_mulBasics`, `15_mulHazards`), a C program, its stalls, and MUL with exceptions (`20`–`22`, below); `16_mulOperands`, `17_mulFaults`, `18_hintState`, `19_barrierFaults` and `24_barrierBusErrors` (MUL operands and results the others don't pair, MUL around faults, hints and barriers changing no state on MSP, PSP and in a handler, and next to faults; the last is left out of the AHB-Lite suite, whose checker forbids bus errors); MRS MSP/PSP straight after each way SPSEL changes (`23_mrsAfterSpsel`, self-checking, built from its `.s` with `just assemble`) |
+| `stress` | `tools/testing/generate/generate_programs.py stress` | directed programs for every datapath (below) |
+| `custom/25`–`29` | ours | week 8's menu programs, moved from `submit/exceptions/` (below); `just assemble` after a change |
 
-### The menu programs (`submit/exceptions/`)
+### The menu programs (`custom/25`–`29`)
 
-Each is a folder `NN_name/` with `name.s`. `just test-program` assembles it first, as the
-grader does, so its `.imem` is never committed. Each one passes when it halts with `0x600D600D`
-at `0x2000_0000` (`passWord.results.dmem`), and it must also do what its menu entry asks. Each
+Week 8's submissions. Each is a folder `NN_name/` with `name.s` and its `.imem`, which is committed:
+run `just assemble` after changing the `.s`. Each one passes when it halts with `0x600D600D`
+at `0x2000_0000` (its `.results.dmem`), and its menu entry asked for more. Each
 must fit in 1 KiB and halt within 10,000 cycles on any core, so none depends on our timing.
 
 | Program | How it checks itself |
 |---|---|
-| `01_scheduler` | Two tasks on their own PSP stacks, switched by SysTick. Every pass checks the task's r4–r11, CONTROL.SPSEL and that SP is inside its own stack. It passes once each task has been switched in 3 times. |
-| `02_syscalls` | SVC services chosen by the immediate, with arguments and results |
-| `03_emulate` | UDF `#1`–`#3` (multiply, popcount, max), done by the HardFault handler; the next instruction runs exactly once and the flags survive |
-| `04_measure` | Four intervals from cycle-counter reads, each checked to be 1–100 cycles. On our core every result equals the trace (latency 15, return 14, SVC 28, CPSIE 17). |
-| `05_sandbox` | Jobs on a PSP stack that return, fault (bus error, UDF) or loop forever (SysTick timeout). Every outcome lands back in main, with main's r4–r11 restored. |
+| `25_scheduler` | Two tasks on their own PSP stacks, switched by SysTick. Every pass checks the task's r4–r11, CONTROL.SPSEL and that SP is inside its own stack. It passes once each task has been switched in 3 times. |
+| `26_syscalls` | SVC services chosen by the immediate, with arguments and results |
+| `27_emulate` | UDF `#1`–`#3` (multiply, popcount, max), done by the HardFault handler; the next instruction runs exactly once and the flags survive |
+| `28_measure` | Four intervals from cycle-counter reads, each checked to be 1–100 cycles. On our core every result equals the trace (latency 15, return 14, SVC 28, CPSIE 17). |
+| `29_sandbox` | Jobs on a PSP stack that return, fault (bus error, UDF) or loop forever (SysTick timeout). Every outcome lands back in main, with main's r4–r11 restored. |
 
-To check 04_measure against the truth after a change, compare its four words in
+To check 28_measure against the truth after a change, compare its four words in
 `build/sim/measure.after.dmem` with the intervals in `build/sim/measure.trace` (`pc` per cycle),
 and with the testbench's `IRQ_LATENCY irq1` line.
 
-### Stress programs (`tools/gen_stress.py`)
+### Stress programs (`tools/testing/generate/generate_programs.py stress`)
 
-There are 48 programs, built with `tools/thumb_asm.py` (with the vector table above), with
+There are 48 programs, built with `tools/testing/generate/program_builder.py` (with the vector table above), with
 expected outputs from the golden model. Every program saves each result, and the flags, to SRAM. The flags are captured with
 branches over flag-neutral moves, so `.after.dmem` checks all of them.
 
@@ -176,7 +180,7 @@ since the model has no exceptions. Each `.s` header says what it checks:
 
 None of them depends on timing: they pass with any waits (and with `test-program-restart`), and
 on any core that gets the exceptions right. Their `.results.dmem` and `.irqs` hold addresses
-(where an interrupt is raised, a faulting instruction's), which `tools/custom_expected.py` takes
+(where an interrupt is raised, a faulting instruction's), which `tools/testing/generate/generate_programs.py custom` takes
 from each program's ELF symbols. Run it after changing any of these `.s` files.
 
 Writing them by hand needs two things about GNU as with `-mcpu=cortex-m0`:
@@ -188,7 +192,7 @@ Writing them by hand needs two things about GNU as with `-mcpu=cortex-m0`:
 ### Week 9: MUL
 
 `MULS Rdm, Rn, Rdm` (A6.7.44, T1 `0100 0011 01 nnn ddd`) sets Rdm to the low word of Rn × Rdm. N
-and Z come from the result; C and V are kept. The golden model has it, and `thumb_asm.py` emits it
+and Z come from the result; C and V are kept. The golden model has it, and `program_builder.py` emits it
 (`muls(rdm, rn)`), so `stress/46_mul`, `47_mulForward` and `48_mulShifts` (above) come from the
 model like every other stress program. MUL is three programs, not one: all of it came to 7,662
 instructions, past `program_tb`'s 10,000-cycle default.
@@ -216,12 +220,25 @@ Candidates 1 and 2 have the same MUL timing, so it passes on both:
   control cases).
 
 If a later change moves load or branch timing, cases 8–11, 20, 21, 23 and 24 move with it. The
-`.s` header says how to update the `CYC` values. `tools/custom_expected.py` writes the files of
+`.s` header says how to update the `CYC` values. `tools/testing/generate/generate_programs.py custom` writes the files of
 `21` and `22` (`.irqs` from `22`'s labels).
 
-## The AHB-Lite suite (`just ahb-suite`)
+The rest of week 9's custom programs fill in what those leave. Their expected values are worked out
+in Python from the `.s` (`generate_programs.py custom`), never by the core or the model:
 
-`tools/ahb_suite.sh [--waits "0 25 50 75"] [--seeds N] [--groups "..."] [--jobs N] [--netlist]`
+| Program | What it checks |
+|---|---|
+| `16_mulOperands` | Operands made just ahead by POP, LDM, MRS, a high-register MOV, ADD SP, ADR, sub-word and sign-extending loads, REV and SXTB, as Rdm and as Rn; products used at once by PUSH, MSR, a high-register MOV, UXTH, MVNS and BX |
+| `17_mulFaults` | MULs right behind unaligned loads and stores and an undefined instruction: each runs exactly once, and a faulting load doesn't write the MUL's operand; a product as a faulting address; C and V kept |
+| `18_hintState` | Every hint and barrier leaves r0–r12, SP, LR, every NZCV, PRIMASK and CONTROL alone, in thread mode on MSP and PSP and in a handler |
+| `19_barrierFaults` | A barrier or hint right ahead of and behind each faulting instruction: the stacked address is the faulting one's, a faulting load leaves Rt, and an SVC with PRIMASK set escalates |
+| `24_barrierBusErrors` | `19` with its accesses at an unmapped address |
+
+They were checked by planting bugs, like the others (below).
+
+## The AHB-Lite suite (`just testing programs --ahb`)
+
+`tools/testing/run/run_test_programs.py --ahb [--waits "0 25 50 75"] [--seeds N] [--groups "..."] [--jobs N] [--netlist]`
 runs every test program on `testbench/ahb_lite_tb.sv`, with these settings:
 
 - once with no waits,
@@ -257,10 +274,11 @@ The checker's rules, from AMBA AHB (IHI 0033C) and the course's notes:
 The checker doesn't require the address signals to hold while `htrans` is IDLE in a wait.
 AHB-Lite lets a manager drive IDLE there, then NONSEQ once `hready` is high.
 
-The full default suite runs 553 runs in about 2 minutes, and passes on the RTL. `--waits "0 50"
---seeds 1` (158 runs) also passes on the netlist.
+`24_barrierBusErrors` and `29_sandbox` are left out: they cause bus errors on purpose, which the
+checker counts as violations. `level7`, `level8`, `interrupts` and `benchmarks` aren't in the
+default `--groups`.
 
-## Random programs (`tools/fuzz_cores.py`)
+## Random programs (`tools/testing/fuzz/fuzz_random_programs.py`)
 
 These are differential tests. Each random program always halts. It contains:
 
@@ -306,7 +324,7 @@ Run one with `just test <name>`.
 ## The extra-credit LED program on other cores
 
 `ledExact` is graded on every correct group's core, so it's tested on cores other than ours
-(see `tools/gen_led_exact.py` and [tools.md](tools.md) for how it works). Each core gets its own
+(see `tools/oneoff/week6_generate_led_exact.py` and [tools.md](tools.md) for how it works). Each core gets its own
 `program_tb` build, and the run passes when the first write turning LED 5 on has `COUNT=1000` in
 `ledExact.leds`, within the default 10,000 cycles:
 
@@ -368,16 +386,30 @@ one at a time. Each was caught by at least two programs:
 | no stall for Rn | `47_mulForward`, `48_mulShifts` |
 | no N/Z | `46_mul`, `47_mulForward`, `48_mulShifts` |
 
+And the programs added after those (`16`–`19`, `24`), with 11 bugs planted one at a time in a copy
+of the core. Every one was caught by the suite, and by these programs:
+
+| Bug | Caught by (of the new ones) |
+|---|---|
+| MUL's Rn not read in decode | `16`, `17` |
+| MUL writes C | `17` |
+| MUL drops Rn's bits 31:16 | `16`, `17` |
+| MUL drops Rn's bit 31 | `16` |
+| DSB faults; DMB faults; ISB faults | `18`, `19`, `24` |
+| DSB writes r0; DMB writes LR; DMB changes the flags | `18` |
+| DSB clears PRIMASK | `18` (no other program catches it) |
+
 ## Running pieces by hand
 
 ```sh
-just test-programs                      # every program, RTL
+just testing programs                   # every program, RTL, in parallel
 just test-program stress/22_memory      # one program
 just test-program-restart level3/03_reverse
 just test alu_tb                        # a unit testbench
 just test peripherals_tb +CYCLES=1000000 +SEED=3
-just ahb-suite --groups stress --waits "0 75" --seeds 4
-just ahb-suite --netlist                # after just test-programs-synth-mac
-python3 tools/fuzz_cores.py --ref iss --count 1000 --seed 7
+just testing programs --ahb --groups stress --waits "0 75" --seeds 4
+just testing programs --ahb --netlist                # synthesizes first if it has to
+just testing fuzz --ref iss --count 1000 --seed 7
 just test-all --quick
+just test-all --netlist-only
 ```

@@ -1,7 +1,7 @@
 // Prefetch stress to the end of Code: the vector table, then 472 instructions
 // fill the whole 1 KiB, with a store on every other instruction, and the halt
 // is the very last halfword, so fetch runs ahead past the end of Code (reads
-// there return X). The program starts at 0x50 (tools/thumb_asm.py's layout).
+// there return X). The program starts at 0x50 (tools/testing/generate/program_builder.py's layout).
 @00000000
 00 04 00 20  // .word 0x20000400  (SP at reset)
 51 00 00 00  // .word 0x00000051  (Reset)

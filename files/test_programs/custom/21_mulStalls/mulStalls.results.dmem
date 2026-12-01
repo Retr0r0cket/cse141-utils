@@ -1,6 +1,6 @@
 // Expected: each of the 25 cases' product (0x20000000 + 8 * case; the word after
 // each, its cycles, isn't checked), and the words cases 13 and 14 stored (0x20000304,
-// 0x20000308). From the golden model (tools/custom_expected.py), which agrees with
+// 0x20000308). From the golden model (tools/testing/generate/generate_programs.py custom), which agrees with
 // candidates 1 and 2. The rest of SRAM isn't checked.
 @00000000 f8
 @00000001 76

@@ -2,7 +2,7 @@
 // the cycle after m2; IRQ0 while m3 waits for r3; IRQ2 a cycle after that, at m4;
 // IRQ0 after m5, so m6 runs right after the return; IRQ2 at the loop's MUL, its 3rd
 // time, for 3 cycles; IRQ0 at m7, for 4 cycles.
-// (Addresses from the ELF's symbols: tools/custom_expected.py rebuilds this file.)
+// (Addresses from the ELF's symbols: tools/testing/generate/generate_programs.py custom rebuilds this file.)
 irq0 at pc 0x00000094
 irq2 at pc 0x00000098
 irq0 at pc 0x0000009c

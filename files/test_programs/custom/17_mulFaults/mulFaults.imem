@@ -1,0 +1,101 @@
+// MULS next to faults (week 9). The HardFault handler counts, logs the
+// stacked return address, and steps past the 2-byte instruction that faulted.
+// Every MUL changes its Rdm, so one that ran early (behind a faulting access,
+// before the entry), twice, or not at all changes the result.
+//   1. MULs right behind an unaligned load, whose Rt is the MUL's Rn: the
+//      load must not write it.   2. MULs behind an unaligned store.
+//   3. Behind an unaligned LDRH.   4. Behind an undefined instruction.
+//   5. A product used at once as an unaligned load's address.
+//   6. C and V set before a fault, kept through it and the MUL behind it.
+// Expected values: tools/testing/generate/generate_programs.py custom.
+
+@00000000
+// Vector_Table:
+00 04 00 20  // .word 0x20000400
+4D 00 00 00  // .word 0x0000004d
+C9 00 00 00  // .word 0x000000c9
+A5 00 00 00  // .word 0x000000a5
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+C9 00 00 00  // .word 0x000000c9
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+C9 00 00 00  // .word 0x000000c9
+C9 00 00 00  // .word 0x000000c9
+C9 00 00 00  // .word 0x000000c9
+C9 00 00 00  // .word 0x000000c9
+C9 00 00 00  // .word 0x000000c9
+// __program_start:
+20 24        // movs  r4, #32
+24 06        // lsls  r4, r4, #24
+00 20        // movs  r0, #0
+20 60        // str   r0, [r4, #0]
+01 25        // movs  r5, #1
+65 19        // adds  r5, r4, r5
+07 20        // movs  r0, #7
+0B 21        // movs  r1, #11
+// f_0:
+29 68        // ldr   r1, [r5, #0]
+48 43        // muls  r0, r1
+48 43        // muls  r0, r1
+20 62        // str   r0, [r4, #32]
+// f_1:
+28 60        // str   r0, [r5, #0]
+40 43        // muls  r0, r0
+48 43        // muls  r0, r1
+60 62        // str   r0, [r4, #36]
+// f_2:
+29 88        // ldrh  r1, [r5, #0]
+48 43        // muls  r0, r1
+A0 62        // str   r0, [r4, #40]
+0D 21        // movs  r1, #13
+// f_3:
+01 DE        // udf   #1
+48 43        // muls  r0, r1
+41 43        // muls  r1, r0
+E0 62        // str   r0, [r4, #44]
+21 63        // str   r1, [r4, #48]
+10 4A        // ldr   r2, [pc, #64]
+02 23        // movs  r3, #2
+5A 43        // muls  r2, r3
+// f_4:
+13 68        // ldr   r3, [r2, #0]
+53 43        // muls  r3, r2
+63 63        // str   r3, [r4, #52]
+01 20        // movs  r0, #1
+C0 07        // lsls  r0, r0, #31
+01 21        // movs  r1, #1
+02 18        // adds  r2, r0, r0
+// f_5:
+2A 88        // ldrh  r2, [r5, #0]
+48 43        // muls  r0, r1
+EF F3 00 82  // mrs   r2, CPSR
+A0 63        // str   r0, [r4, #56]
+E2 63        // str   r2, [r4, #60]
+09 48        // ldr   r0, [pc, #36]
+20 64        // str   r0, [r4, #64]
+00 DE        // udf   #0
+// HardFault_Handler:
+20 68        // ldr   r0, [r4, #0]
+01 30        // adds  r0, #1
+20 60        // str   r0, [r4, #0]
+82 00        // lsls  r2, r0, #2
+06 99        // ldr   r1, [sp, #24]
+A1 50        // str   r1, [r4, r2]
+02 31        // adds  r1, #2
+06 91        // str   r1, [sp, #24]
+00 23        // movs  r3, #0
+43 43        // muls  r3, r0
+00 20        // movs  r0, #0
+00 21        // movs  r1, #0
+00 22        // movs  r2, #0
+70 47        // bx    lr
+01 00 00 10  // .word 0x10000001
+0D 60 0D 60  // .word 0x600d600d
+// Default_Handler:
+00 DE        // udf   #0

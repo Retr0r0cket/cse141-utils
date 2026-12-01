@@ -1,7 +1,7 @@
 // A pulse on IRQ0 or IRQ2 the cycle after each case's hint or barrier is in
 // execute (with delay: 1 or 2 cycles later). Case 2 is at the instruction before its
 // WFI; case 16 raises both lines at once. In the order of irqAtHints.s's cases 1-17.
-// (Addresses from the ELF's symbols: tools/custom_expected.py rebuilds this file.)
+// (Addresses from the ELF's symbols: tools/testing/generate/generate_programs.py custom rebuilds this file.)
 irq0 at pc 0x00000064
 irq2 at pc 0x0000006e
 irq0 at pc 0x0000007c delay 1

@@ -1,0 +1,165 @@
+// Trap and emulate (menu option 03_emulate).
+//
+// Approach: three UDF encodings get a meaning. On ARMv6-M any UDF other
+// than #0 (the halt) is a HardFault, so HardFault_Handler finds the
+// exception frame (on MSP or PSP: bit 2 of EXC_RETURN says which), reads
+// the faulting instruction at the stacked return address, and, if it is
+// one of ours, carries it out on the stacked registers and moves the
+// stacked return address past it (+2), so the program goes on with the
+// next instruction. Anything else is a real fault: the handler stores a
+// failure code at 0x2000_0000 and halts.
+//
+//   udf #1  mul:   r0 = r0 * r1
+//   udf #2  count: r0 = the number of 1 bits in r0
+//   udf #3  max:   r0 = the larger of r0 and r1 (unsigned)
+//
+// main uses each one, and checks the results, that r1 and r5 come back
+// unchanged, that the flags set before a trap survive it, and that the
+// instruction right after each trap runs exactly once. r4 counts failed
+// checks. At the end, 0x600D600D goes to 0x2000_0000 if r4 is 0,
+// otherwise r4 does.
+
+@00000000
+// Vector_Table:
+00 04 00 20  // .word 0x20000400
+4D 00 00 00  // .word 0x0000004d
+31 01 00 00  // .word 0x00000131
+AF 00 00 00  // .word 0x000000af
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+31 01 00 00  // .word 0x00000131
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+31 01 00 00  // .word 0x00000131
+31 01 00 00  // .word 0x00000131
+31 01 00 00  // .word 0x00000131
+31 01 00 00  // .word 0x00000131
+31 01 00 00  // .word 0x00000131
+// main:
+00 24        // movs  r4, #0
+4D 25        // movs  r5, #77
+00 26        // movs  r6, #0
+06 20        // movs  r0, #6
+07 21        // movs  r1, #7
+01 DE        // udf   #1
+01 36        // adds  r6, #1
+2A 28        // cmp   r0, #42
+00 D0        // beq.n 60 <main+0x14>
+01 34        // adds  r4, #1
+07 29        // cmp   r1, #7
+00 D0        // beq.n 66 <main+0x1a>
+01 34        // adds  r4, #1
+2E 48        // ldr   r0, [pc, #184]
+AD 42        // cmp   r5, r5
+02 DE        // udf   #2
+00 D0        // beq.n 70 <main+0x24>
+01 34        // adds  r4, #1
+01 36        // adds  r6, #1
+08 28        // cmp   r0, #8
+00 D0        // beq.n 78 <main+0x2c>
+01 34        // adds  r4, #1
+05 20        // movs  r0, #5
+C8 21        // movs  r1, #200
+03 DE        // udf   #3
+01 36        // adds  r6, #1
+C8 28        // cmp   r0, #200
+00 D0        // beq.n 86 <main+0x3a>
+01 34        // adds  r4, #1
+09 21        // movs  r1, #9
+03 DE        // udf   #3
+01 36        // adds  r6, #1
+C8 28        // cmp   r0, #200
+00 D0        // beq.n 92 <main+0x46>
+01 34        // adds  r4, #1
+04 2E        // cmp   r6, #4
+00 D0        // beq.n 98 <main+0x4c>
+01 34        // adds  r4, #1
+4D 2D        // cmp   r5, #77
+00 D0        // beq.n 9e <main+0x52>
+01 34        // adds  r4, #1
+21 49        // ldr   r1, [pc, #132]
+00 2C        // cmp   r4, #0
+02 D1        // bne.n aa <main+0x5e>
+20 48        // ldr   r0, [pc, #128]
+08 60        // str   r0, [r1, #0]
+00 E0        // b.n   ac <done>
+0C 60        // str   r4, [r1, #0]
+// done:
+00 DE        // udf   #0
+// HardFault_Handler:
+70 46        // mov   r0, lr
+04 21        // movs  r1, #4
+08 42        // tst   r0, r1
+02 D1        // bne.n bc <HardFault_Handler+0xe>
+EF F3 08 80  // mrs   r0, MSP
+01 E0        // b.n   c0 <HardFault_Handler+0x12>
+EF F3 09 80  // mrs   r0, PSP
+81 69        // ldr   r1, [r0, #24]
+09 88        // ldrh  r1, [r1, #0]
+0A 0A        // lsrs  r2, r1, #8
+DE 2A        // cmp   r2, #222
+06 D1        // bne.n d8 <not_ours>
+C9 B2        // uxtb  r1, r1
+01 29        // cmp   r1, #1
+07 D0        // beq.n e0 <emu_mul>
+02 29        // cmp   r1, #2
+11 D0        // beq.n f8 <emu_count>
+03 29        // cmp   r1, #3
+19 D0        // beq.n 10c <emu_max>
+// not_ours:
+14 48        // ldr   r0, [pc, #80]
+12 49        // ldr   r1, [pc, #72]
+08 60        // str   r0, [r1, #0]
+00 DE        // udf   #0
+// emu_mul:
+02 68        // ldr   r2, [r0, #0]
+43 68        // ldr   r3, [r0, #4]
+00 21        // movs  r1, #0
+// mul_loop:
+00 2B        // cmp   r3, #0
+04 D0        // beq.n f4 <mul_end>
+5B 08        // lsrs  r3, r3, #1
+00 D3        // bcc.n f0 <mul_skip>
+89 18        // adds  r1, r1, r2
+// mul_skip:
+52 00        // lsls  r2, r2, #1
+F8 E7        // b.n   e6 <mul_loop>
+// mul_end:
+0A 46        // mov   r2, r1
+0E E0        // b.n   116 <emu_done>
+// emu_count:
+02 68        // ldr   r2, [r0, #0]
+00 23        // movs  r3, #0
+// count_loop:
+00 2A        // cmp   r2, #0
+03 D0        // beq.n 108 <count_end>
+52 08        // lsrs  r2, r2, #1
+FB D3        // bcc.n fc <count_loop>
+01 33        // adds  r3, #1
+F9 E7        // b.n   fc <count_loop>
+// count_end:
+1A 46        // mov   r2, r3
+04 E0        // b.n   116 <emu_done>
+// emu_max:
+02 68        // ldr   r2, [r0, #0]
+43 68        // ldr   r3, [r0, #4]
+9A 42        // cmp   r2, r3
+00 D2        // bcs.n 116 <emu_done>
+1A 46        // mov   r2, r3
+// emu_done:
+02 60        // str   r2, [r0, #0]
+81 69        // ldr   r1, [r0, #24]
+02 31        // adds  r1, #2
+81 61        // str   r1, [r0, #24]
+70 47        // bx    lr
+F0 F0 00 00  // .word 0x0000f0f0
+00 00 00 20  // .word 0x20000000
+0D 60 0D 60  // .word 0x600d600d
+17 FA D0 BA  // .word 0xbad0fa17
+// Default_Handler:
+00 DE        // udf   #0

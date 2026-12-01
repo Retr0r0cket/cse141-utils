@@ -1,0 +1,194 @@
+// MULS operands from, and results into, instructions 14-15, 46-48 and 21-22
+// don't pair it with (week 9). Operands: POP, LDM, MRS, MOV from a high
+// register, ADD Rd SP, ADR, LDRB/LDRH/LDRSB/LDRSH, REV, SXTB, each just ahead
+// of the MUL (as Rdm, then as Rn). Results: PUSH, STM, MSR, MOV to a high
+// register, UXTH, MVNS, and BX (a product that is a code address).
+// Results from 0x20000000 (expected values: tools/testing/generate/generate_programs.py custom).
+
+@00000000
+// Vector_Table:
+00 04 00 20  // .word 0x20000400
+4D 00 00 00  // .word 0x0000004d
+A5 01 00 00  // .word 0x000001a5
+A5 01 00 00  // .word 0x000001a5
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+A5 01 00 00  // .word 0x000001a5
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+A5 01 00 00  // .word 0x000001a5
+A5 01 00 00  // .word 0x000001a5
+A5 01 00 00  // .word 0x000001a5
+A5 01 00 00  // .word 0x000001a5
+A5 01 00 00  // .word 0x000001a5
+// __program_start:
+20 27        // movs  r7, #32
+3F 06        // lsls  r7, r7, #24
+4E 48        // ldr   r0, [pc, #312]
+F8 67        // str   r0, [r7, #124]
+7C 26        // movs  r6, #124
+20 23        // movs  r3, #32
+1B 06        // lsls  r3, r3, #24
+7C 33        // adds  r3, #124
+98 46        // mov   r8, r3
+4C 4D        // ldr   r5, [pc, #304]
+4C 48        // ldr   r0, [pc, #304]
+81 46        // mov   r9, r0
+00 24        // movs  r4, #0
+72 B6        // cpsid i
+0D 21        // movs  r1, #13
+20 B4        // push  {r5}
+01 BC        // pop   {r0}
+48 43        // muls  r0, r1
+01 C7        // stmia r7!, {r0}
+0D 21        // movs  r1, #13
+20 B4        // push  {r5}
+01 BC        // pop   {r0}
+41 43        // muls  r1, r0
+02 C7        // stmia r7!, {r1}
+0D 21        // movs  r1, #13
+42 46        // mov   r2, r8
+01 CA        // ldmia r2!, {r0}
+48 43        // muls  r0, r1
+01 C7        // stmia r7!, {r0}
+0D 21        // movs  r1, #13
+42 46        // mov   r2, r8
+01 CA        // ldmia r2!, {r0}
+41 43        // muls  r1, r0
+02 C7        // stmia r7!, {r1}
+0D 21        // movs  r1, #13
+EF F3 10 80  // mrs   r0, PRIMASK
+48 43        // muls  r0, r1
+01 C7        // stmia r7!, {r0}
+0D 21        // movs  r1, #13
+EF F3 10 80  // mrs   r0, PRIMASK
+41 43        // muls  r1, r0
+02 C7        // stmia r7!, {r1}
+0D 21        // movs  r1, #13
+48 46        // mov   r0, r9
+48 43        // muls  r0, r1
+01 C7        // stmia r7!, {r0}
+0D 21        // movs  r1, #13
+48 46        // mov   r0, r9
+41 43        // muls  r1, r0
+02 C7        // stmia r7!, {r1}
+0D 21        // movs  r1, #13
+02 A8        // add   r0, sp, #8
+48 43        // muls  r0, r1
+01 C7        // stmia r7!, {r0}
+0D 21        // movs  r1, #13
+02 A8        // add   r0, sp, #8
+41 43        // muls  r1, r0
+02 C7        // stmia r7!, {r1}
+0D 21        // movs  r1, #13
+04 A0        // add   r0, pc, #16
+48 43        // muls  r0, r1
+01 C7        // stmia r7!, {r0}
+0D 21        // movs  r1, #13
+02 A0        // add   r0, pc, #8
+41 43        // muls  r1, r0
+02 C7        // stmia r7!, {r1}
+02 E0        // b.n   dc <here+0x4>
+C0 46        // nop
+// here:
+00 00 00 00  // .word 0x00000000
+0D 21        // movs  r1, #13
+58 78        // ldrb  r0, [r3, #1]
+48 43        // muls  r0, r1
+01 C7        // stmia r7!, {r0}
+0D 21        // movs  r1, #13
+58 78        // ldrb  r0, [r3, #1]
+41 43        // muls  r1, r0
+02 C7        // stmia r7!, {r1}
+0D 21        // movs  r1, #13
+58 88        // ldrh  r0, [r3, #2]
+48 43        // muls  r0, r1
+01 C7        // stmia r7!, {r0}
+0D 21        // movs  r1, #13
+58 88        // ldrh  r0, [r3, #2]
+41 43        // muls  r1, r0
+02 C7        // stmia r7!, {r1}
+0D 21        // movs  r1, #13
+18 57        // ldrsb r0, [r3, r4]
+48 43        // muls  r0, r1
+01 C7        // stmia r7!, {r0}
+0D 21        // movs  r1, #13
+18 57        // ldrsb r0, [r3, r4]
+41 43        // muls  r1, r0
+02 C7        // stmia r7!, {r1}
+0D 21        // movs  r1, #13
+18 5F        // ldrsh r0, [r3, r4]
+48 43        // muls  r0, r1
+01 C7        // stmia r7!, {r0}
+0D 21        // movs  r1, #13
+18 5F        // ldrsh r0, [r3, r4]
+41 43        // muls  r1, r0
+02 C7        // stmia r7!, {r1}
+0D 21        // movs  r1, #13
+28 BA        // rev   r0, r5
+48 43        // muls  r0, r1
+01 C7        // stmia r7!, {r0}
+0D 21        // movs  r1, #13
+28 BA        // rev   r0, r5
+41 43        // muls  r1, r0
+02 C7        // stmia r7!, {r1}
+0D 21        // movs  r1, #13
+68 B2        // sxtb  r0, r5
+48 43        // muls  r0, r1
+01 C7        // stmia r7!, {r0}
+0D 21        // movs  r1, #13
+68 B2        // sxtb  r0, r5
+41 43        // muls  r1, r0
+02 C7        // stmia r7!, {r1}
+62 B6        // cpsie i
+20 37        // adds  r7, #32
+FB 20        // movs  r0, #251
+15 49        // ldr   r1, [pc, #84]
+48 43        // muls  r0, r1
+01 B4        // push  {r0}
+04 BC        // pop   {r2}
+04 C7        // stmia r7!, {r2}
+48 43        // muls  r0, r1
+01 C7        // stmia r7!, {r0}
+03 22        // movs  r2, #3
+01 20        // movs  r0, #1
+00 07        // lsls  r0, r0, #28
+50 43        // muls  r0, r2
+80 F3 00 88  // msr   CPSR_f, r0
+EF F3 00 82  // mrs   r2, CPSR
+04 C7        // stmia r7!, {r2}
+4D 20        // movs  r0, #77
+48 43        // muls  r0, r1
+82 46        // mov   sl, r0
+52 46        // mov   r2, sl
+04 C7        // stmia r7!, {r2}
+48 43        // muls  r0, r1
+82 B2        // uxth  r2, r0
+04 C7        // stmia r7!, {r2}
+48 43        // muls  r0, r1
+C2 43        // mvns  r2, r0
+04 C7        // stmia r7!, {r2}
+08 48        // ldr   r0, [pc, #32]
+01 22        // movs  r2, #1
+50 43        // muls  r0, r2
+00 47        // bx    r0
+01 DE        // udf   #1
+C0 46        // nop
+// dest:
+06 48        // ldr   r0, [pc, #24]
+01 C7        // stmia r7!, {r0}
+00 DE        // udf   #0
+00 00        // .short 0x0000
+EF CD AB 89  // .word 0x89abcdef
+80 45 23 01  // .word 0x01234580
+EF BE AD DE  // .word 0xdeadbeef
+01 01 01 01  // .word 0x01010101
+85 01 00 00  // .word 0x00000185
+0D 60 0D 60  // .word 0x600d600d
+// Default_Handler:
+00 DE        // udf   #0

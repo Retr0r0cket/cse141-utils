@@ -1,0 +1,203 @@
+
+@00000000
+// Vector_Table:
+00 04 00 20  // .word 0x20000400
+4D 00 00 00  // .word 0x0000004d
+C9 01 00 00  // .word 0x000001c9
+C9 01 00 00  // .word 0x000001c9
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+C9 01 00 00  // .word 0x000001c9
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+C9 01 00 00  // .word 0x000001c9
+39 01 00 00  // .word 0x00000139
+C9 01 00 00  // .word 0x000001c9
+C9 01 00 00  // .word 0x000001c9
+C9 01 00 00  // .word 0x000001c9
+// main:
+4F 4B        // ldr   r3, [pc, #316]
+02 20        // movs  r0, #2
+18 60        // str   r0, [r3, #0]
+00 20        // movs  r0, #0
+D8 60        // str   r0, [r3, #12]
+18 61        // str   r0, [r3, #16]
+4D 48        // ldr   r0, [pc, #308]
+10 21        // movs  r1, #16
+00 F0 14 F8  // bl    88 <make_context>
+58 60        // str   r0, [r3, #4]
+4C 48        // ldr   r0, [pc, #304]
+20 21        // movs  r1, #32
+00 F0 0F F8  // bl    88 <make_context>
+98 60        // str   r0, [r3, #8]
+4A 4A        // ldr   r2, [pc, #296]
+00 20        // movs  r0, #0
+10 60        // str   r0, [r2, #0]
+4A 48        // ldr   r0, [pc, #296]
+50 60        // str   r0, [r2, #4]
+00 20        // movs  r0, #0
+90 60        // str   r0, [r2, #8]
+03 20        // movs  r0, #3
+10 60        // str   r0, [r2, #0]
+48 49        // ldr   r1, [pc, #288]
+01 39        // subs  r1, #1
+FD D1        // bne.n 80 <main+0x34>
+47 48        // ldr   r0, [pc, #284]
+53 E0        // b.n   130 <report>
+// make_context:
+00 22        // movs  r2, #0
+81 50        // str   r1, [r0, r2]
+01 31        // adds  r1, #1
+04 32        // adds  r2, #4
+20 2A        // cmp   r2, #32
+FA D1        // bne.n 8a <make_context+0x2>
+00 21        // movs  r1, #0
+81 50        // str   r1, [r0, r2]
+04 32        // adds  r2, #4
+38 2A        // cmp   r2, #56
+FB D1        // bne.n 96 <make_context+0xe>
+42 49        // ldr   r1, [pc, #264]
+01 22        // movs  r2, #1
+91 43        // bics  r1, r2
+81 63        // str   r1, [r0, #56]
+41 49        // ldr   r1, [pc, #260]
+C1 63        // str   r1, [r0, #60]
+70 47        // bx    lr
+// task:
+28 46        // mov   r0, r5
+00 1B        // subs  r0, r0, r4
+01 28        // cmp   r0, #1
+3A D1        // bne.n 12a <bad_regs>
+30 46        // mov   r0, r6
+00 1B        // subs  r0, r0, r4
+02 28        // cmp   r0, #2
+36 D1        // bne.n 12a <bad_regs>
+38 46        // mov   r0, r7
+00 1B        // subs  r0, r0, r4
+03 28        // cmp   r0, #3
+32 D1        // bne.n 12a <bad_regs>
+40 46        // mov   r0, r8
+00 1B        // subs  r0, r0, r4
+04 28        // cmp   r0, #4
+2E D1        // bne.n 12a <bad_regs>
+48 46        // mov   r0, r9
+00 1B        // subs  r0, r0, r4
+05 28        // cmp   r0, #5
+2A D1        // bne.n 12a <bad_regs>
+50 46        // mov   r0, sl
+00 1B        // subs  r0, r0, r4
+06 28        // cmp   r0, #6
+26 D1        // bne.n 12a <bad_regs>
+58 46        // mov   r0, fp
+00 1B        // subs  r0, r0, r4
+07 28        // cmp   r0, #7
+22 D1        // bne.n 12a <bad_regs>
+21 09        // lsrs  r1, r4, #4
+01 29        // cmp   r1, #1
+01 D0        // beq.n ee <task+0x42>
+02 29        // cmp   r1, #2
+1D D1        // bne.n 12a <bad_regs>
+EF F3 14 80  // mrs   r0, CONTROL
+02 22        // movs  r2, #2
+10 42        // tst   r0, r2
+1A D0        // beq.n 12e <bad_stack>
+09 02        // lsls  r1, r1, #8
+2D 48        // ldr   r0, [pc, #180]
+40 1A        // subs  r0, r0, r1
+6A 46        // mov   r2, sp
+82 42        // cmp   r2, r0
+14 D8        // bhi.n 12e <bad_stack>
+FF 38        // subs  r0, #255
+01 38        // subs  r0, #1
+82 42        // cmp   r2, r0
+10 D9        // bls.n 12e <bad_stack>
+F0 B4        // push  {r4, r5, r6, r7}
+0F BC        // pop   {r0, r1, r2, r3}
+A0 42        // cmp   r0, r4
+0C D1        // bne.n 12e <bad_stack>
+BB 42        // cmp   r3, r7
+0A D1        // bne.n 12e <bad_stack>
+1C 4B        // ldr   r3, [pc, #112]
+D8 68        // ldr   r0, [r3, #12]
+03 28        // cmp   r0, #3
+C5 D3        // bcc.n ac <task>
+18 69        // ldr   r0, [r3, #16]
+03 28        // cmp   r0, #3
+C2 D3        // bcc.n ac <task>
+23 48        // ldr   r0, [pc, #140]
+02 E0        // b.n   130 <report>
+// bad_regs:
+23 48        // ldr   r0, [pc, #140]
+00 E0        // b.n   130 <report>
+// bad_stack:
+23 48        // ldr   r0, [pc, #140]
+// report:
+72 B6        // cpsid i
+23 49        // ldr   r1, [pc, #140]
+08 60        // str   r0, [r1, #0]
+00 DE        // udf   #0
+// SysTick_Handler:
+14 4B        // ldr   r3, [pc, #80]
+1A 68        // ldr   r2, [r3, #0]
+02 2A        // cmp   r2, #2
+0F D0        // beq.n 160 <first>
+EF F3 09 80  // mrs   r0, PSP
+20 38        // subs  r0, #32
+F0 C0        // stmia r0!, {r4, r5, r6, r7}
+44 46        // mov   r4, r8
+4D 46        // mov   r5, r9
+56 46        // mov   r6, sl
+5F 46        // mov   r7, fp
+F0 C0        // stmia r0!, {r4, r5, r6, r7}
+20 38        // subs  r0, #32
+91 00        // lsls  r1, r2, #2
+59 18        // adds  r1, r3, r1
+48 60        // str   r0, [r1, #4]
+01 21        // movs  r1, #1
+4A 40        // eors  r2, r1
+00 E0        // b.n   162 <switch>
+// first:
+00 22        // movs  r2, #0
+// switch:
+1A 60        // str   r2, [r3, #0]
+91 00        // lsls  r1, r2, #2
+59 18        // adds  r1, r3, r1
+C8 68        // ldr   r0, [r1, #12]
+01 30        // adds  r0, #1
+C8 60        // str   r0, [r1, #12]
+48 68        // ldr   r0, [r1, #4]
+10 30        // adds  r0, #16
+F0 C8        // ldmia r0!, {r4, r5, r6, r7}
+A0 46        // mov   r8, r4
+A9 46        // mov   r9, r5
+B2 46        // mov   sl, r6
+BB 46        // mov   fp, r7
+20 38        // subs  r0, #32
+F0 C8        // ldmia r0!, {r4, r5, r6, r7}
+10 30        // adds  r0, #16
+80 F3 09 88  // msr   PSP, r0
+0F 48        // ldr   r0, [pc, #60]
+00 47        // bx    r0
+00 00        // .short 0x0000
+10 00 00 20  // .word 0x20000010
+C0 02 00 20  // .word 0x200002c0
+C0 01 00 20  // .word 0x200001c0
+10 E0 00 E0  // .word 0xe000e010
+2B 01 00 00  // .word 0x0000012b
+B8 0B 00 00  // .word 0x00000bb8
+1C 00 D0 BA  // .word 0xbad0001c
+AD 00 00 00  // .word 0x000000ad
+00 00 00 01  // .word 0x01000000
+00 04 00 20  // .word 0x20000400
+0D 60 0D 60  // .word 0x600d600d
+EF BE D0 BA  // .word 0xbad0beef
+C0 5A D0 BA  // .word 0xbad05ac0
+00 00 00 20  // .word 0x20000000
+FD FF FF FF  // .word 0xfffffffd
+// Default_Handler:
+00 DE        // udf   #0

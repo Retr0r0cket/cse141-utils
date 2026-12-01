@@ -1,112 +1,104 @@
 // ADR and LDR (literal), from either half of a word: PC read as Align(PC + 4, 4)
 // 
-// Made by tools/gen_stress.py (just gen-stress); expected outputs from the
-// golden model, tools/thumb_iss.py. Results go to SRAM from 0x20000000.
+// Made by tools/testing/generate/generate_programs.py stress (just testing generate stress); expected outputs from the
+// golden model, tools/testing/model/golden_model.py. Results go to SRAM from 0x20000000.
 @00000000
-00 04 00 20  // .word 0x20000400  (SP at reset)
-51 00 00 00  // .word 0x00000051  (Reset)
-4D 00 00 00  // .word 0x0000004d  (vector 2)
-4D 00 00 00  // .word 0x0000004d  (vector 3)
-4D 00 00 00  // .word 0x0000004d  (vector 4)
-4D 00 00 00  // .word 0x0000004d  (vector 5)
-4D 00 00 00  // .word 0x0000004d  (vector 6)
-4D 00 00 00  // .word 0x0000004d  (vector 7)
-4D 00 00 00  // .word 0x0000004d  (vector 8)
-4D 00 00 00  // .word 0x0000004d  (vector 9)
-4D 00 00 00  // .word 0x0000004d  (vector 10)
-4D 00 00 00  // .word 0x0000004d  (vector 11)
-4D 00 00 00  // .word 0x0000004d  (vector 12)
-4D 00 00 00  // .word 0x0000004d  (vector 13)
-4D 00 00 00  // .word 0x0000004d  (vector 14)
-4D 00 00 00  // .word 0x0000004d  (vector 15)
-4D 00 00 00  // .word 0x0000004d  (vector 16)
-4D 00 00 00  // .word 0x0000004d  (vector 17)
-4D 00 00 00  // .word 0x0000004d  (vector 18)
-00 DE        // 004c: udf    #0   (every unexpected exception lands here)
-00 BF        // 004e: nop    (align)
-08 20        // 0050: movs   r0, #8
-80 46        // 0052: mov    r8, r0
-04 20        // 0054: movs   r0, #4
-81 46        // 0056: mov    r9, r0
-02 20        // 0058: movs   r0, #2
-82 46        // 005a: mov    r10, r0
-01 20        // 005c: movs   r0, #1
-83 46        // 005e: mov    r11, r0
-00 20        // 0060: movs   r0, #0
-84 46        // 0062: mov    r12, r0
-20 26        // 0064: movs   r6, #32
-36 02        // 0066: lsls   r6, r6, #8
-36 02        // 0068: lsls   r6, r6, #8
-36 02        // 006a: lsls   r6, r6, #8
-00 A2        // 006c: adr    r2, #0
-32 60        // 006e: str    r2, [r6, #0]
-04 36        // 0070: adds   r6, #4
-00 4A        // 0072: ldr    r2, [pc, #0]
-32 60        // 0074: str    r2, [r6, #0]
-04 36        // 0076: adds   r6, #4
-01 A2        // 0078: adr    r2, #4
-32 60        // 007a: str    r2, [r6, #0]
-04 36        // 007c: adds   r6, #4
-01 4A        // 007e: ldr    r2, [pc, #4]
-32 60        // 0080: str    r2, [r6, #0]
-04 36        // 0082: adds   r6, #4
-02 A2        // 0084: adr    r2, #8
-32 60        // 0086: str    r2, [r6, #0]
-04 36        // 0088: adds   r6, #4
-02 4A        // 008a: ldr    r2, [pc, #8]
-32 60        // 008c: str    r2, [r6, #0]
-04 36        // 008e: adds   r6, #4
-03 A2        // 0090: adr    r2, #12
-32 60        // 0092: str    r2, [r6, #0]
-04 36        // 0094: adds   r6, #4
-03 4A        // 0096: ldr    r2, [pc, #12]
-32 60        // 0098: str    r2, [r6, #0]
-04 36        // 009a: adds   r6, #4
-00 BF        // 009c: nop
-00 A2        // 009e: adr    r2, #0
-32 60        // 00a0: str    r2, [r6, #0]
-04 36        // 00a2: adds   r6, #4
-00 4A        // 00a4: ldr    r2, [pc, #0]
-32 60        // 00a6: str    r2, [r6, #0]
-04 36        // 00a8: adds   r6, #4
-00 BF        // 00aa: nop
-01 A2        // 00ac: adr    r2, #4
-32 60        // 00ae: str    r2, [r6, #0]
-04 36        // 00b0: adds   r6, #4
-01 4A        // 00b2: ldr    r2, [pc, #4]
-32 60        // 00b4: str    r2, [r6, #0]
-04 36        // 00b6: adds   r6, #4
-00 BF        // 00b8: nop
-02 A2        // 00ba: adr    r2, #8
-32 60        // 00bc: str    r2, [r6, #0]
-04 36        // 00be: adds   r6, #4
-02 4A        // 00c0: ldr    r2, [pc, #8]
-32 60        // 00c2: str    r2, [r6, #0]
-04 36        // 00c4: adds   r6, #4
-00 BF        // 00c6: nop
-03 A2        // 00c8: adr    r2, #12
-32 60        // 00ca: str    r2, [r6, #0]
-04 36        // 00cc: adds   r6, #4
-03 4A        // 00ce: ldr    r2, [pc, #12]
-32 60        // 00d0: str    r2, [r6, #0]
-04 36        // 00d2: adds   r6, #4
-10 E0        // 00d4: b      pool1
-00 BF        // 00d6: nop    (align)
-11 11        // 00d8: .word  0x11111111
-11 11        // 00da: 
-22 22        // 00dc: .word  0x22222222
-22 22        // 00de: 
-33 33        // 00e0: .word  0x33333333
-33 33        // 00e2: 
-44 44        // 00e4: .word  0x44444444
-44 44        // 00e6: 
-55 55        // 00e8: .word  0x55555555
-55 55        // 00ea: 
-66 66        // 00ec: .word  0x66666666
-66 66        // 00ee: 
-77 77        // 00f0: .word  0x77777777
-77 77        // 00f2: 
-88 88        // 00f4: .word  0x88888888
-88 88        // 00f6: 
+00 04 00 20 // 0000: SP at reset
+51 00 00 00 // 0004: Reset
+4D 00 00 00 // 0008: vector 2
+4D 00 00 00 // 000c: vector 3
+4D 00 00 00 // 0010: vector 4
+4D 00 00 00 // 0014: vector 5
+4D 00 00 00 // 0018: vector 6
+4D 00 00 00 // 001c: vector 7
+4D 00 00 00 // 0020: vector 8
+4D 00 00 00 // 0024: vector 9
+4D 00 00 00 // 0028: vector 10
+4D 00 00 00 // 002c: vector 11
+4D 00 00 00 // 0030: vector 12
+4D 00 00 00 // 0034: vector 13
+4D 00 00 00 // 0038: vector 14
+4D 00 00 00 // 003c: vector 15
+4D 00 00 00 // 0040: vector 16
+4D 00 00 00 // 0044: vector 17
+4D 00 00 00 // 0048: vector 18
+00 DE       // 004c: udf #0  (every unexpected exception lands here)
+00 BF       // 004e: nop (align)
+08 20       // 0050: movs r0, #8
+80 46       // 0052: mov r8, r0
+04 20       // 0054: movs r0, #4
+81 46       // 0056: mov r9, r0
+02 20       // 0058: movs r0, #2
+82 46       // 005a: mov r10, r0
+01 20       // 005c: movs r0, #1
+83 46       // 005e: mov r11, r0
+00 20       // 0060: movs r0, #0
+84 46       // 0062: mov r12, r0
+20 26       // 0064: movs r6, #32
+36 02       // 0066: lsls r6, r6, #8
+36 02       // 0068: lsls r6, r6, #8
+36 02       // 006a: lsls r6, r6, #8
+00 A2       // 006c: add r2, pc, #0
+32 60       // 006e: str r2, [r6, #0]
+04 36       // 0070: .inst.n 0x3604  @ adds r6, #4
+00 4A       // 0072: ldr r2, [pc, #0]
+32 60       // 0074: str r2, [r6, #0]
+04 36       // 0076: .inst.n 0x3604  @ adds r6, #4
+01 A2       // 0078: add r2, pc, #4
+32 60       // 007a: str r2, [r6, #0]
+04 36       // 007c: .inst.n 0x3604  @ adds r6, #4
+01 4A       // 007e: ldr r2, [pc, #4]
+32 60       // 0080: str r2, [r6, #0]
+04 36       // 0082: .inst.n 0x3604  @ adds r6, #4
+02 A2       // 0084: add r2, pc, #8
+32 60       // 0086: str r2, [r6, #0]
+04 36       // 0088: .inst.n 0x3604  @ adds r6, #4
+02 4A       // 008a: ldr r2, [pc, #8]
+32 60       // 008c: str r2, [r6, #0]
+04 36       // 008e: .inst.n 0x3604  @ adds r6, #4
+03 A2       // 0090: add r2, pc, #12
+32 60       // 0092: str r2, [r6, #0]
+04 36       // 0094: .inst.n 0x3604  @ adds r6, #4
+03 4A       // 0096: ldr r2, [pc, #12]
+32 60       // 0098: str r2, [r6, #0]
+04 36       // 009a: .inst.n 0x3604  @ adds r6, #4
+00 BF       // 009c: .inst.n 0xbf00  @ nop
+00 A2       // 009e: add r2, pc, #0
+32 60       // 00a0: str r2, [r6, #0]
+04 36       // 00a2: .inst.n 0x3604  @ adds r6, #4
+00 4A       // 00a4: ldr r2, [pc, #0]
+32 60       // 00a6: str r2, [r6, #0]
+04 36       // 00a8: .inst.n 0x3604  @ adds r6, #4
+00 BF       // 00aa: .inst.n 0xbf00  @ nop
+01 A2       // 00ac: add r2, pc, #4
+32 60       // 00ae: str r2, [r6, #0]
+04 36       // 00b0: .inst.n 0x3604  @ adds r6, #4
+01 4A       // 00b2: ldr r2, [pc, #4]
+32 60       // 00b4: str r2, [r6, #0]
+04 36       // 00b6: .inst.n 0x3604  @ adds r6, #4
+00 BF       // 00b8: .inst.n 0xbf00  @ nop
+02 A2       // 00ba: add r2, pc, #8
+32 60       // 00bc: str r2, [r6, #0]
+04 36       // 00be: .inst.n 0x3604  @ adds r6, #4
+02 4A       // 00c0: ldr r2, [pc, #8]
+32 60       // 00c2: str r2, [r6, #0]
+04 36       // 00c4: .inst.n 0x3604  @ adds r6, #4
+00 BF       // 00c6: .inst.n 0xbf00  @ nop
+03 A2       // 00c8: add r2, pc, #12
+32 60       // 00ca: str r2, [r6, #0]
+04 36       // 00cc: .inst.n 0x3604  @ adds r6, #4
+03 4A       // 00ce: ldr r2, [pc, #12]
+32 60       // 00d0: str r2, [r6, #0]
+04 36       // 00d2: .inst.n 0x3604  @ adds r6, #4
+10 E0       // 00d4: b.n pool1
+00 BF       // 00d6: .inst.n 0xbf00  @ nop (align)
+11 11 11 11 // 00d8: .word 0x11111111
+22 22 22 22 // 00dc: .word 0x22222222
+33 33 33 33 // 00e0: .word 0x33333333
+44 44 44 44 // 00e4: .word 0x44444444
+55 55 55 55 // 00e8: .word 0x55555555
+66 66 66 66 // 00ec: .word 0x66666666
+77 77 77 77 // 00f0: .word 0x77777777
+88 88 88 88 // 00f4: .word 0x88888888
 // pool1:
-00 DE        // 00f8: udf    #0          @ halt
+00 DE       // 00f8: udf #0  @ halt

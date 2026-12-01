@@ -1,6 +1,6 @@
 // 1. IRQ0, a pulse, when the WFI at wfi_irq0 is in execute the 4th time.
 // 2. IRQ2, 10 cycles after the WFE at wfe_irq2 is in execute the 2nd time, held
 //    until its handler is in execute.
-// (Addresses from the ELF's symbols: tools/custom_expected.py rebuilds this file.)
+// (Addresses from the ELF's symbols: tools/testing/generate/generate_programs.py custom rebuilds this file.)
 irq0 at pc 0x00000062 nth 4
 irq2 at pc 0x00000076 nth 2 delay 10 until pc 0x000000e4

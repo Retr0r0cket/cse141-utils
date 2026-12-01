@@ -1,0 +1,204 @@
+
+@00000000
+// Vector_Table:
+00 04 00 20  // .word 0x20000400
+4D 00 00 00  // .word 0x0000004d
+C5 01 00 00  // .word 0x000001c5
+29 01 00 00  // .word 0x00000129
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+CB 00 00 00  // .word 0x000000cb
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+C5 01 00 00  // .word 0x000001c5
+37 01 00 00  // .word 0x00000137
+C5 01 00 00  // .word 0x000001c5
+C5 01 00 00  // .word 0x000001c5
+C5 01 00 00  // .word 0x000001c5
+// main:
+00 24        // movs  r4, #0
+4A 4D        // ldr   r5, [pc, #296]
+4A 48        // ldr   r0, [pc, #296]
+00 DF        // svc   0
+00 28        // cmp   r0, #0
+00 D0        // beq.n 5a <main+0xe>
+01 34        // adds  r4, #1
+37 29        // cmp   r1, #55
+00 D0        // beq.n 60 <main+0x14>
+01 34        // adds  r4, #1
+47 48        // ldr   r0, [pc, #284]
+00 DF        // svc   0
+01 28        // cmp   r0, #1
+00 D0        // beq.n 6a <main+0x1e>
+01 34        // adds  r4, #1
+46 48        // ldr   r0, [pc, #280]
+00 DF        // svc   0
+02 28        // cmp   r0, #2
+00 D0        // beq.n 74 <main+0x28>
+01 34        // adds  r4, #1
+44 48        // ldr   r0, [pc, #272]
+00 DF        // svc   0
+01 28        // cmp   r0, #1
+00 D0        // beq.n 7e <main+0x32>
+01 34        // adds  r4, #1
+3F 48        // ldr   r0, [pc, #252]
+00 DF        // svc   0
+00 28        // cmp   r0, #0
+00 D0        // beq.n 88 <main+0x3c>
+01 34        // adds  r4, #1
+37 29        // cmp   r1, #55
+00 D0        // beq.n 8e <main+0x42>
+01 34        // adds  r4, #1
+3A 48        // ldr   r0, [pc, #232]
+85 42        // cmp   r5, r0
+00 D0        // beq.n 96 <main+0x4a>
+01 34        // adds  r4, #1
+3D 49        // ldr   r1, [pc, #244]
+00 2C        // cmp   r4, #0
+02 D1        // bne.n a2 <main+0x56>
+3C 48        // ldr   r0, [pc, #240]
+08 60        // str   r0, [r1, #0]
+00 E0        // b.n   a4 <done>
+0C 60        // str   r4, [r1, #0]
+// done:
+00 DE        // udf   #0
+// job_sum:
+00 20        // movs  r0, #0
+0A 21        // movs  r1, #10
+40 18        // adds  r0, r0, r1
+01 39        // subs  r1, #1
+FC D1        // bne.n aa <job_sum+0x4>
+70 47        // bx    lr
+// job_bus_fault:
+38 48        // ldr   r0, [pc, #224]
+00 68        // ldr   r0, [r0, #0]
+63 20        // movs  r0, #99
+70 47        // bx    lr
+// job_forever:
+FE E7        // b.n   ba <job_forever>
+// job_scribble:
+00 24        // movs  r4, #0
+00 25        // movs  r5, #0
+A8 46        // mov   r8, r5
+AB 46        // mov   fp, r5
+07 DE        // udf   #7
+70 47        // bx    lr
+// job_exit:
+01 DF        // svc   1
+// SVC_Handler:
+70 46        // mov   r0, lr
+04 21        // movs  r1, #4
+08 42        // tst   r0, r1
+25 D1        // bne.n 11e <svc_from_job>
+31 4A        // ldr   r2, [pc, #196]
+F0 C2        // stmia r2!, {r4, r5, r6, r7}
+44 46        // mov   r4, r8
+4D 46        // mov   r5, r9
+56 46        // mov   r6, sl
+5F 46        // mov   r7, fp
+F0 C2        // stmia r2!, {r4, r5, r6, r7}
+00 98        // ldr   r0, [sp, #0]
+2E 49        // ldr   r1, [pc, #184]
+00 22        // movs  r2, #0
+0A 60        // str   r2, [r1, #0]
+4A 60        // str   r2, [r1, #4]
+8A 60        // str   r2, [r1, #8]
+CA 60        // str   r2, [r1, #12]
+0A 61        // str   r2, [r1, #16]
+2B 4A        // ldr   r2, [pc, #172]
+4A 61        // str   r2, [r1, #20]
+01 22        // movs  r2, #1
+90 43        // bics  r0, r2
+88 61        // str   r0, [r1, #24]
+2A 4A        // ldr   r2, [pc, #168]
+CA 61        // str   r2, [r1, #28]
+81 F3 09 88  // msr   PSP, r1
+29 4A        // ldr   r2, [pc, #164]
+01 20        // movs  r0, #1
+10 60        // str   r0, [r2, #0]
+28 4A        // ldr   r2, [pc, #160]
+00 20        // movs  r0, #0
+10 60        // str   r0, [r2, #0]
+28 48        // ldr   r0, [pc, #160]
+50 60        // str   r0, [r2, #4]
+00 20        // movs  r0, #0
+90 60        // str   r0, [r2, #8]
+03 20        // movs  r0, #3
+10 60        // str   r0, [r2, #0]
+26 48        // ldr   r0, [pc, #152]
+00 47        // bx    r0
+// svc_from_job:
+EF F3 09 82  // mrs   r2, PSP
+11 68        // ldr   r1, [r2, #0]
+00 20        // movs  r0, #0
+11 E0        // b.n   14c <end_job>
+// HardFault_Handler:
+70 46        // mov   r0, lr
+04 21        // movs  r1, #4
+08 42        // tst   r0, r1
+1E D0        // beq.n 16e <real_fault>
+01 20        // movs  r0, #1
+00 21        // movs  r1, #0
+0A E0        // b.n   14c <end_job>
+// SysTick_Handler:
+1C 4A        // ldr   r2, [pc, #112]
+10 68        // ldr   r0, [r2, #0]
+00 28        // cmp   r0, #0
+00 D1        // bne.n 140 <SysTick_Handler+0xa>
+70 47        // bx    lr
+70 46        // mov   r0, lr
+04 21        // movs  r1, #4
+08 42        // tst   r0, r1
+12 D0        // beq.n 16e <real_fault>
+02 20        // movs  r0, #2
+00 21        // movs  r1, #0
+// end_job:
+17 4A        // ldr   r2, [pc, #92]
+00 23        // movs  r3, #0
+13 60        // str   r3, [r2, #0]
+15 4A        // ldr   r2, [pc, #84]
+13 60        // str   r3, [r2, #0]
+00 90        // str   r0, [sp, #0]
+01 91        // str   r1, [sp, #4]
+17 4A        // ldr   r2, [pc, #92]
+F0 CA        // ldmia r2!, {r4, r5, r6, r7}
+A0 46        // mov   r8, r4
+A9 46        // mov   r9, r5
+B2 46        // mov   sl, r6
+BB 46        // mov   fp, r7
+0C 4A        // ldr   r2, [pc, #48]
+F0 CA        // ldmia r2!, {r4, r5, r6, r7}
+14 48        // ldr   r0, [pc, #80]
+00 47        // bx    r0
+// real_fault:
+14 48        // ldr   r0, [pc, #80]
+06 49        // ldr   r1, [pc, #24]
+08 60        // str   r0, [r1, #0]
+00 DE        // udf   #0
+00 00        // .short 0x0000
+0F 0F 5A 5A  // .word 0x5a5a0f0f
+A7 00 00 00  // .word 0x000000a7
+B3 00 00 00  // .word 0x000000b3
+BB 00 00 00  // .word 0x000000bb
+BD 00 00 00  // .word 0x000000bd
+00 00 00 20  // .word 0x20000000
+0D 60 0D 60  // .word 0x600d600d
+00 00 00 60  // .word 0x60000000
+14 00 00 20  // .word 0x20000014
+E0 02 00 20  // .word 0x200002e0
+C9 00 00 00  // .word 0x000000c9
+00 00 00 01  // .word 0x01000000
+10 00 00 20  // .word 0x20000010
+10 E0 00 E0  // .word 0xe000e010
+E7 03 00 00  // .word 0x000003e7
+FD FF FF FF  // .word 0xfffffffd
+24 00 00 20  // .word 0x20000024
+F9 FF FF FF  // .word 0xfffffff9
+17 FA D0 BA  // .word 0xbad0fa17
+// Default_Handler:
+00 DE        // udf   #0

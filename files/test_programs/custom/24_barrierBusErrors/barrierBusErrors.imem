@@ -1,0 +1,113 @@
+// custom/19 with its accesses at an unmapped address: bus errors, which the
+// AHB-Lite checker forbids, so that suite leaves this out (run_test_programs.py).
+// Barriers and hints next to faults (week 9): each faulting instruction has
+// one right ahead of it and right behind it. The handler counts, logs the
+// stacked address (which must be the faulting instruction's, not the
+// barrier's) and steps past. An ADD behind each runs once, and a faulting
+// load must leave its Rt. Faults: unaligned load and store, bus errors on a
+// load and a store, undefined, SVC with PRIMASK set (escalates; its stacked
+// address is the instruction after, so the handler skips a MOVS there).
+// Expected values: tools/testing/generate/generate_programs.py custom.
+
+@00000000
+// Vector_Table:
+00 04 00 20  // .word 0x20000400
+4D 00 00 00  // .word 0x0000004d
+F9 00 00 00  // .word 0x000000f9
+D9 00 00 00  // .word 0x000000d9
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+F9 00 00 00  // .word 0x000000f9
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+F9 00 00 00  // .word 0x000000f9
+F9 00 00 00  // .word 0x000000f9
+F9 00 00 00  // .word 0x000000f9
+F9 00 00 00  // .word 0x000000f9
+F9 00 00 00  // .word 0x000000f9
+// __program_start:
+20 24        // movs  r4, #32
+24 06        // lsls  r4, r4, #24
+00 20        // movs  r0, #0
+20 60        // str   r0, [r4, #0]
+00 27        // movs  r7, #0
+01 20        // movs  r0, #1
+80 46        // mov   r8, r0
+25 18        // adds  r5, r4, r0
+24 4E        // ldr   r6, [pc, #144]
+5A 23        // movs  r3, #90
+BF F3 4F 8F  // dsb   sy
+// g_0:
+33 68        // ldr   r3, [r6, #0]
+BF F3 5F 8F  // dmb   sy
+47 44        // add   r7, r8
+BF F3 5F 8F  // dmb   sy
+// g_1:
+33 60        // str   r3, [r6, #0]
+BF F3 4F 8F  // dsb   sy
+47 44        // add   r7, r8
+BF F3 6F 8F  // isb   sy
+// g_2:
+33 68        // ldr   r3, [r6, #0]
+BF F3 6F 8F  // isb   sy
+47 44        // add   r7, r8
+BF F3 4F 8F  // dsb   sy
+// g_3:
+33 60        // str   r3, [r6, #0]
+BF F3 4F 8F  // dsb   sy
+47 44        // add   r7, r8
+BF F3 5F 8F  // dmb   sy
+// g_4:
+02 DE        // udf   #2
+BF F3 6F 8F  // isb   sy
+47 44        // add   r7, r8
+30 BF        // wfi
+// g_5:
+33 68        // ldr   r3, [r6, #0]
+BF F3 4F 8F  // dsb   sy
+47 44        // add   r7, r8
+40 BF        // sev
+// g_6:
+33 60        // str   r3, [r6, #0]
+20 BF        // wfe
+47 44        // add   r7, r8
+BF F3 6F 8F  // isb   sy
+// g_7:
+01 BF        // itttt eq
+10 BF        // yieldeq
+47 44        // addeq r7, r8
+72 B6        // cpsid i
+BF F3 4F 8F  // dsbeq sy
+01 DF        // svc   1
+// g_8:
+00 23        // movs  r3, #0
+BF F3 4F 8F  // dsb   sy
+47 44        // add   r7, r8
+62 B6        // cpsie i
+BF F3 6F 8F  // isb   sy
+23 64        // str   r3, [r4, #64]
+67 64        // str   r7, [r4, #68]
+08 48        // ldr   r0, [pc, #32]
+A0 64        // str   r0, [r4, #72]
+00 DE        // udf   #0
+// HardFault_Handler:
+20 68        // ldr   r0, [r4, #0]
+01 30        // adds  r0, #1
+20 60        // str   r0, [r4, #0]
+82 00        // lsls  r2, r0, #2
+06 99        // ldr   r1, [sp, #24]
+A1 50        // str   r1, [r4, r2]
+02 31        // adds  r1, #2
+06 91        // str   r1, [sp, #24]
+BF F3 4F 8F  // dsb   sy
+70 47        // bx    lr
+00 00        // .short 0x0000
+00 00 00 60  // .word 0x60000000
+0D 60 0D 60  // .word 0x600d600d
+// Default_Handler:
+00 DE        // udf   #0

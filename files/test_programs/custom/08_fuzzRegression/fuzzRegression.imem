@@ -1,5 +1,5 @@
-// A random program from tools/fuzz_cores.py, kept as a regression test
-// Week 8: the vector table comes first (tools/thumb_asm.py), and the program starts at 0x50.
+// A random program from tools/testing/fuzz/fuzz_random_programs.py, kept as a regression test
+// Week 8: the vector table comes first (tools/testing/generate/program_builder.py), and the program starts at 0x50.
 @00000000
 00 04 00 20  // .word 0x20000400  (SP at reset)
 51 00 00 00  // .word 0x00000051  (Reset)

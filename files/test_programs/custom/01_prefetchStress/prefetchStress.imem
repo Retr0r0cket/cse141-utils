@@ -2,7 +2,7 @@
 // the most this week's rules allow. Fetch only gets every other cycle, so
 // any fetch cycle it wastes shows up as a bubble (a wrong .pcs).
 
-// Week 8: the vector table comes first (tools/thumb_asm.py), and the program starts at 0x50.
+// Week 8: the vector table comes first (tools/testing/generate/program_builder.py), and the program starts at 0x50.
 @00000000
 00 04 00 20  // .word 0x20000400  (SP at reset)
 51 00 00 00  // .word 0x00000051  (Reset)

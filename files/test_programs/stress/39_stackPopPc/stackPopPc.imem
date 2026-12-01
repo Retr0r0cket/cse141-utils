@@ -2,163 +2,153 @@
 // right after), recursion 11 and 12 deep, calls from both halves of a word, BLX, POP
 // {pc} of a pushed address
 // 
-// Made by tools/gen_stress.py (just gen-stress); expected outputs from the
-// golden model, tools/thumb_iss.py. Results go to SRAM from 0x20000000.
+// Made by tools/testing/generate/generate_programs.py stress (just testing generate stress); expected outputs from the
+// golden model, tools/testing/model/golden_model.py. Results go to SRAM from 0x20000000.
 @00000000
-00 04 00 20  // .word 0x20000400  (SP at reset)
-51 00 00 00  // .word 0x00000051  (Reset)
-4D 00 00 00  // .word 0x0000004d  (vector 2)
-4D 00 00 00  // .word 0x0000004d  (vector 3)
-4D 00 00 00  // .word 0x0000004d  (vector 4)
-4D 00 00 00  // .word 0x0000004d  (vector 5)
-4D 00 00 00  // .word 0x0000004d  (vector 6)
-4D 00 00 00  // .word 0x0000004d  (vector 7)
-4D 00 00 00  // .word 0x0000004d  (vector 8)
-4D 00 00 00  // .word 0x0000004d  (vector 9)
-4D 00 00 00  // .word 0x0000004d  (vector 10)
-4D 00 00 00  // .word 0x0000004d  (vector 11)
-4D 00 00 00  // .word 0x0000004d  (vector 12)
-4D 00 00 00  // .word 0x0000004d  (vector 13)
-4D 00 00 00  // .word 0x0000004d  (vector 14)
-4D 00 00 00  // .word 0x0000004d  (vector 15)
-4D 00 00 00  // .word 0x0000004d  (vector 16)
-4D 00 00 00  // .word 0x0000004d  (vector 17)
-4D 00 00 00  // .word 0x0000004d  (vector 18)
-00 DE        // 004c: udf    #0   (every unexpected exception lands here)
-00 BF        // 004e: nop    (align)
-08 20        // 0050: movs   r0, #8
-80 46        // 0052: mov    r8, r0
-04 20        // 0054: movs   r0, #4
-81 46        // 0056: mov    r9, r0
-02 20        // 0058: movs   r0, #2
-82 46        // 005a: mov    r10, r0
-01 20        // 005c: movs   r0, #1
-83 46        // 005e: mov    r11, r0
-00 20        // 0060: movs   r0, #0
-84 46        // 0062: mov    r12, r0
-20 26        // 0064: movs   r6, #32
-36 02        // 0066: lsls   r6, r6, #8
-36 02        // 0068: lsls   r6, r6, #8
-36 02        // 006a: lsls   r6, r6, #8
-20 20        // 006c: movs   r0, #32
-00 02        // 006e: lsls   r0, r0, #8
-00 02        // 0070: lsls   r0, r0, #8
-08 30        // 0072: adds   r0, #8
-00 02        // 0074: lsls   r0, r0, #8
-85 46        // 0076: mov    r13, r0
-1C E0        // 0078: b      main
-01 DE        // 007a: udf    #1          @ must never run
+00 04 00 20 // 0000: SP at reset
+51 00 00 00 // 0004: Reset
+4D 00 00 00 // 0008: vector 2
+4D 00 00 00 // 000c: vector 3
+4D 00 00 00 // 0010: vector 4
+4D 00 00 00 // 0014: vector 5
+4D 00 00 00 // 0018: vector 6
+4D 00 00 00 // 001c: vector 7
+4D 00 00 00 // 0020: vector 8
+4D 00 00 00 // 0024: vector 9
+4D 00 00 00 // 0028: vector 10
+4D 00 00 00 // 002c: vector 11
+4D 00 00 00 // 0030: vector 12
+4D 00 00 00 // 0034: vector 13
+4D 00 00 00 // 0038: vector 14
+4D 00 00 00 // 003c: vector 15
+4D 00 00 00 // 0040: vector 16
+4D 00 00 00 // 0044: vector 17
+4D 00 00 00 // 0048: vector 18
+00 DE       // 004c: udf #0  (every unexpected exception lands here)
+00 BF       // 004e: nop (align)
+08 20       // 0050: movs r0, #8
+80 46       // 0052: mov r8, r0
+04 20       // 0054: movs r0, #4
+81 46       // 0056: mov r9, r0
+02 20       // 0058: movs r0, #2
+82 46       // 005a: mov r10, r0
+01 20       // 005c: movs r0, #1
+83 46       // 005e: mov r11, r0
+00 20       // 0060: movs r0, #0
+84 46       // 0062: mov r12, r0
+20 26       // 0064: movs r6, #32
+36 02       // 0066: lsls r6, r6, #8
+36 02       // 0068: lsls r6, r6, #8
+36 02       // 006a: lsls r6, r6, #8
+20 20       // 006c: movs r0, #32
+00 02       // 006e: lsls r0, r0, #8
+00 02       // 0070: lsls r0, r0, #8
+08 30       // 0072: .inst.n 0x3008  @ adds r0, #8
+00 02       // 0074: lsls r0, r0, #8
+85 46       // 0076: mov r13, r0
+1C E0       // 0078: b.n main
+01 DE       // 007a: udf #1  @ must never run
 // leaf:
-00 B5        // 007c: push   {lr}
-01 37        // 007e: adds   r7, #1
-00 BD        // 0080: pop    {pc}
-01 DE        // 0082: udf    #1          @ must never run
-01 DE        // 0084: udf    #1          @ must never run
+00 B5       // 007c: push {lr}
+01 37       // 007e: .inst.n 0x3701  @ adds r7, #1
+00 BD       // 0080: pop {pc}
+01 DE       // 0082: udf #1  @ must never run
+01 DE       // 0084: udf #1  @ must never run
 // mid:
-F0 B5        // 0086: push   {r4, r5, r6, r7, lr}
-44 24        // 0088: movs   r4, #68
-45 25        // 008a: movs   r5, #69
-46 26        // 008c: movs   r6, #70
-47 27        // 008e: movs   r7, #71
-FF F7        // 0090: bl     leaf
-F4 FF        // 0092: 
-38 46        // 0094: mov    r0, r7
-20 30        // 0096: adds   r0, #32
-01 B4        // 0098: push   {r0}
-F1 BD        // 009a: pop    {r0, r4, r5, r6, r7, pc}
-01 DE        // 009c: udf    #1          @ must never run
-01 DE        // 009e: udf    #1          @ must never run
+F0 B5       // 0086: push {r4, r5, r6, r7, lr}
+44 24       // 0088: movs r4, #68
+45 25       // 008a: movs r5, #69
+46 26       // 008c: movs r6, #70
+47 27       // 008e: movs r7, #71
+FF F7 F4 FF // 0090: bl leaf
+38 46       // 0094: mov r0, r7
+20 30       // 0096: .inst.n 0x3020  @ adds r0, #32
+01 B4       // 0098: push {r0}
+F1 BD       // 009a: pop {r0, r4, r5, r6, r7, pc}
+01 DE       // 009c: udf #1  @ must never run
+01 DE       // 009e: udf #1  @ must never run
 // sum:
-10 B5        // 00a0: push   {r4, lr}
-04 00        // 00a2: lsls   r4, r0, #0
-00 28        // 00a4: cmp    r0, #0
-03 D0        // 00a6: beq    sum_done
-01 38        // 00a8: subs   r0, #1
-FF F7        // 00aa: bl     sum
-F9 FF        // 00ac: 
-00 19        // 00ae: adds   r0, r0, r4
+10 B5       // 00a0: push {r4, lr}
+04 00       // 00a2: lsls r4, r0, #0
+00 28       // 00a4: cmp r0, #0
+03 D0       // 00a6: beq.n sum_done
+01 38       // 00a8: .inst.n 0x3801  @ subs r0, #1
+FF F7 F9 FF // 00aa: bl sum
+00 19       // 00ae: adds r0, r0, r4
 // sum_done:
-10 BD        // 00b0: pop    {r4, pc}
-01 DE        // 00b2: udf    #1          @ must never run
+10 BD       // 00b0: pop {r4, pc}
+01 DE       // 00b2: udf #1  @ must never run
 // main:
-00 27        // 00b4: movs   r7, #0
-14 24        // 00b6: movs   r4, #20
-15 25        // 00b8: movs   r5, #21
-FF F7        // 00ba: bl     leaf
-DF FF        // 00bc: 
-37 60        // 00be: str    r7, [r6, #0]
-04 36        // 00c0: adds   r6, #4
-FF F7        // 00c2: bl     mid
-E0 FF        // 00c4: 
-30 60        // 00c6: str    r0, [r6, #0]
-04 36        // 00c8: adds   r6, #4
-34 60        // 00ca: str    r4, [r6, #0]
-04 36        // 00cc: adds   r6, #4
-35 60        // 00ce: str    r5, [r6, #0]
-04 36        // 00d0: adds   r6, #4
-37 60        // 00d2: str    r7, [r6, #0]
-04 36        // 00d4: adds   r6, #4
-0A 20        // 00d6: movs   r0, #10
-FF F7        // 00d8: bl     sum
-E2 FF        // 00da: 
-30 60        // 00dc: str    r0, [r6, #0]
-04 36        // 00de: adds   r6, #4
-34 60        // 00e0: str    r4, [r6, #0]
-04 36        // 00e2: adds   r6, #4
-69 46        // 00e4: mov    r1, r13
-31 60        // 00e6: str    r1, [r6, #0]
-04 36        // 00e8: adds   r6, #4
-00 BF        // 00ea: nop
-15 24        // 00ec: movs   r4, #21
-16 25        // 00ee: movs   r5, #22
-FF F7        // 00f0: bl     leaf
-C4 FF        // 00f2: 
-37 60        // 00f4: str    r7, [r6, #0]
-04 36        // 00f6: adds   r6, #4
-FF F7        // 00f8: bl     mid
-C5 FF        // 00fa: 
-30 60        // 00fc: str    r0, [r6, #0]
-04 36        // 00fe: adds   r6, #4
-34 60        // 0100: str    r4, [r6, #0]
-04 36        // 0102: adds   r6, #4
-35 60        // 0104: str    r5, [r6, #0]
-04 36        // 0106: adds   r6, #4
-37 60        // 0108: str    r7, [r6, #0]
-04 36        // 010a: adds   r6, #4
-0B 20        // 010c: movs   r0, #11
-FF F7        // 010e: bl     sum
-C7 FF        // 0110: 
-30 60        // 0112: str    r0, [r6, #0]
-04 36        // 0114: adds   r6, #4
-34 60        // 0116: str    r4, [r6, #0]
-04 36        // 0118: adds   r6, #4
-69 46        // 011a: mov    r1, r13
-31 60        // 011c: str    r1, [r6, #0]
-04 36        // 011e: adds   r6, #4
-02 4B        // 0120: ldr    r3, =pool1
-98 47        // 0122: blx    r3
-30 60        // 0124: str    r0, [r6, #0]
-04 36        // 0126: adds   r6, #4
-02 E0        // 0128: b      go2
-00 BF        // 012a: nop    (align)
+00 27       // 00b4: movs r7, #0
+14 24       // 00b6: movs r4, #20
+15 25       // 00b8: movs r5, #21
+FF F7 DF FF // 00ba: bl leaf
+37 60       // 00be: str r7, [r6, #0]
+04 36       // 00c0: .inst.n 0x3604  @ adds r6, #4
+FF F7 E0 FF // 00c2: bl mid
+30 60       // 00c6: str r0, [r6, #0]
+04 36       // 00c8: .inst.n 0x3604  @ adds r6, #4
+34 60       // 00ca: str r4, [r6, #0]
+04 36       // 00cc: .inst.n 0x3604  @ adds r6, #4
+35 60       // 00ce: str r5, [r6, #0]
+04 36       // 00d0: .inst.n 0x3604  @ adds r6, #4
+37 60       // 00d2: str r7, [r6, #0]
+04 36       // 00d4: .inst.n 0x3604  @ adds r6, #4
+0A 20       // 00d6: movs r0, #10
+FF F7 E2 FF // 00d8: bl sum
+30 60       // 00dc: str r0, [r6, #0]
+04 36       // 00de: .inst.n 0x3604  @ adds r6, #4
+34 60       // 00e0: str r4, [r6, #0]
+04 36       // 00e2: .inst.n 0x3604  @ adds r6, #4
+69 46       // 00e4: mov r1, r13
+31 60       // 00e6: str r1, [r6, #0]
+04 36       // 00e8: .inst.n 0x3604  @ adds r6, #4
+00 BF       // 00ea: .inst.n 0xbf00  @ nop
+15 24       // 00ec: movs r4, #21
+16 25       // 00ee: movs r5, #22
+FF F7 C4 FF // 00f0: bl leaf
+37 60       // 00f4: str r7, [r6, #0]
+04 36       // 00f6: .inst.n 0x3604  @ adds r6, #4
+FF F7 C5 FF // 00f8: bl mid
+30 60       // 00fc: str r0, [r6, #0]
+04 36       // 00fe: .inst.n 0x3604  @ adds r6, #4
+34 60       // 0100: str r4, [r6, #0]
+04 36       // 0102: .inst.n 0x3604  @ adds r6, #4
+35 60       // 0104: str r5, [r6, #0]
+04 36       // 0106: .inst.n 0x3604  @ adds r6, #4
+37 60       // 0108: str r7, [r6, #0]
+04 36       // 010a: .inst.n 0x3604  @ adds r6, #4
+0B 20       // 010c: movs r0, #11
+FF F7 C7 FF // 010e: bl sum
+30 60       // 0112: str r0, [r6, #0]
+04 36       // 0114: .inst.n 0x3604  @ adds r6, #4
+34 60       // 0116: str r4, [r6, #0]
+04 36       // 0118: .inst.n 0x3604  @ adds r6, #4
+69 46       // 011a: mov r1, r13
+31 60       // 011c: str r1, [r6, #0]
+04 36       // 011e: .inst.n 0x3604  @ adds r6, #4
+02 4B       // 0120: ldr r3, pool1
+98 47       // 0122: blx r3
+30 60       // 0124: str r0, [r6, #0]
+04 36       // 0126: .inst.n 0x3604  @ adds r6, #4
+02 E0       // 0128: b.n go2
+00 BF       // 012a: .inst.n 0xbf00  @ nop (align)
 // pool1:
-87 00        // 012c: .word  mid + 1
-00 00        // 012e: 
+87 00 00 00 // 012c: .word mid + 1
 // go2:
-02 48        // 0130: ldr    r0, =pool3
-01 B4        // 0132: push   {r0}
-00 BD        // 0134: pop    {pc}
-01 DE        // 0136: udf    #1          @ must never run
-01 DE        // 0138: udf    #1          @ must never run
-00 BF        // 013a: nop    (align)
+02 48       // 0130: ldr r0, pool3
+01 B4       // 0132: push {r0}
+00 BD       // 0134: pop {pc}
+01 DE       // 0136: udf #1  @ must never run
+01 DE       // 0138: udf #1  @ must never run
+00 BF       // 013a: .inst.n 0xbf00  @ nop (align)
 // pool3:
-41 01        // 013c: .word  target4 + 1
-00 00        // 013e: 
+41 01 00 00 // 013c: .word target4 + 1
 // target4:
-5C 20        // 0140: movs   r0, #92
-30 60        // 0142: str    r0, [r6, #0]
-04 36        // 0144: adds   r6, #4
-69 46        // 0146: mov    r1, r13
-31 60        // 0148: str    r1, [r6, #0]
-04 36        // 014a: adds   r6, #4
-00 DE        // 014c: udf    #0          @ halt
+5C 20       // 0140: movs r0, #92
+30 60       // 0142: str r0, [r6, #0]
+04 36       // 0144: .inst.n 0x3604  @ adds r6, #4
+69 46       // 0146: mov r1, r13
+31 60       // 0148: str r1, [r6, #0]
+04 36       // 014a: .inst.n 0x3604  @ adds r6, #4
+00 DE       // 014c: udf #0  @ halt

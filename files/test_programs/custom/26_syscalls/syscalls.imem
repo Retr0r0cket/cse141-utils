@@ -1,0 +1,152 @@
+// System calls through SVC (menu option 02_syscalls).
+//
+// Approach: SVC_Handler is a small kernel with three services, chosen by
+// the SVC's immediate. It finds the exception frame the hardware pushed
+// (on MSP or PSP: bit 2 of EXC_RETURN in LR says which), reads the
+// arguments from the stacked r0 and r1, and returns its result by
+// overwriting the stacked r0, which the hardware pops back into r0 on
+// exception return. The immediate is the low byte of the SVC instruction,
+// which sits just before the stacked return address.
+//
+//   svc #1  add:   r0 = r0 + r1
+//   svc #2  sub:   r0 = r0 - r1
+//   svc #3  swap:  stores r1 into the kernel's word, returns its old value
+//
+// main calls each service, first on MSP, then again from Thread mode on
+// PSP (CONTROL.SPSEL = 1), and checks every result, that r1 and a callee
+// register (r5) come back unchanged, and that the flags set before an SVC
+// survive it. r4 counts failed checks. At the end, 0x600D600D goes to
+// 0x2000_0000 if r4 is 0, otherwise r4 does (a nonzero failure count).
+
+@00000000
+// Vector_Table:
+00 04 00 20  // .word 0x20000400
+4D 00 00 00  // .word 0x0000004d
+31 01 00 00  // .word 0x00000131
+31 01 00 00  // .word 0x00000131
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+D7 00 00 00  // .word 0x000000d7
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+31 01 00 00  // .word 0x00000131
+31 01 00 00  // .word 0x00000131
+31 01 00 00  // .word 0x00000131
+31 01 00 00  // .word 0x00000131
+31 01 00 00  // .word 0x00000131
+// main:
+00 24        // movs  r4, #0
+4D 25        // movs  r5, #77
+33 48        // ldr   r0, [pc, #204]
+00 21        // movs  r1, #0
+01 60        // str   r1, [r0, #0]
+00 F0 1A F8  // bl    8e <run_checks>
+32 48        // ldr   r0, [pc, #200]
+80 F3 09 88  // msr   PSP, r0
+02 20        // movs  r0, #2
+80 F3 14 88  // msr   CONTROL, r0
+BF F3 6F 8F  // isb   sy
+00 F0 10 F8  // bl    8e <run_checks>
+EF F3 14 80  // mrs   r0, CONTROL
+02 28        // cmp   r0, #2
+00 D0        // beq.n 78 <main+0x2c>
+01 34        // adds  r4, #1
+4D 2D        // cmp   r5, #77
+00 D0        // beq.n 7e <main+0x32>
+01 34        // adds  r4, #1
+2A 49        // ldr   r1, [pc, #168]
+00 2C        // cmp   r4, #0
+02 D1        // bne.n 8a <main+0x3e>
+29 48        // ldr   r0, [pc, #164]
+08 60        // str   r0, [r1, #0]
+00 E0        // b.n   8c <done>
+0C 60        // str   r4, [r1, #0]
+// done:
+00 DE        // udf   #0
+// run_checks:
+76 46        // mov   r6, lr
+14 20        // movs  r0, #20
+16 21        // movs  r1, #22
+01 DF        // svc   1
+2A 28        // cmp   r0, #42
+00 D0        // beq.n 9c <run_checks+0xe>
+01 34        // adds  r4, #1
+16 29        // cmp   r1, #22
+00 D0        // beq.n a2 <run_checks+0x14>
+01 34        // adds  r4, #1
+64 20        // movs  r0, #100
+3A 21        // movs  r1, #58
+89 42        // cmp   r1, r1
+02 DF        // svc   2
+00 D0        // beq.n ae <run_checks+0x20>
+01 34        // adds  r4, #1
+2A 28        // cmp   r0, #42
+00 D0        // beq.n b4 <run_checks+0x26>
+01 34        // adds  r4, #1
+1A 4A        // ldr   r2, [pc, #104]
+13 68        // ldr   r3, [r2, #0]
+55 21        // movs  r1, #85
+03 DF        // svc   3
+98 42        // cmp   r0, r3
+00 D0        // beq.n c2 <run_checks+0x34>
+01 34        // adds  r4, #1
+13 68        // ldr   r3, [r2, #0]
+55 2B        // cmp   r3, #85
+00 D0        // beq.n ca <run_checks+0x3c>
+01 34        // adds  r4, #1
+2A 21        // movs  r1, #42
+03 DF        // svc   3
+55 28        // cmp   r0, #85
+00 D0        // beq.n d4 <run_checks+0x46>
+01 34        // adds  r4, #1
+30 47        // bx    r6
+// SVC_Handler:
+70 46        // mov   r0, lr
+04 21        // movs  r1, #4
+08 42        // tst   r0, r1
+02 D1        // bne.n e4 <SVC_Handler+0xe>
+EF F3 08 80  // mrs   r0, MSP
+01 E0        // b.n   e8 <SVC_Handler+0x12>
+EF F3 09 80  // mrs   r0, PSP
+81 69        // ldr   r1, [r0, #24]
+02 39        // subs  r1, #2
+09 88        // ldrh  r1, [r1, #0]
+C9 B2        // uxtb  r1, r1
+01 29        // cmp   r1, #1
+04 D0        // beq.n fe <svc_add>
+02 29        // cmp   r1, #2
+07 D0        // beq.n 108 <svc_sub>
+03 29        // cmp   r1, #3
+0A D0        // beq.n 112 <svc_swap>
+70 47        // bx    lr
+// svc_add:
+02 68        // ldr   r2, [r0, #0]
+43 68        // ldr   r3, [r0, #4]
+D2 18        // adds  r2, r2, r3
+02 60        // str   r2, [r0, #0]
+70 47        // bx    lr
+// svc_sub:
+02 68        // ldr   r2, [r0, #0]
+43 68        // ldr   r3, [r0, #4]
+D2 1A        // subs  r2, r2, r3
+02 60        // str   r2, [r0, #0]
+70 47        // bx    lr
+// svc_swap:
+03 49        // ldr   r1, [pc, #12]
+0A 68        // ldr   r2, [r1, #0]
+43 68        // ldr   r3, [r0, #4]
+0B 60        // str   r3, [r1, #0]
+02 60        // str   r2, [r0, #0]
+70 47        // bx    lr
+00 00        // .short 0x0000
+10 00 00 20  // .word 0x20000010
+00 03 00 20  // .word 0x20000300
+00 00 00 20  // .word 0x20000000
+0D 60 0D 60  // .word 0x600d600d
+// Default_Handler:
+00 DE        // udf   #0

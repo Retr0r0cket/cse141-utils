@@ -1,0 +1,171 @@
+// Every hint and barrier changes no state (week 9): r0-r12, SP and LR, the
+// flags (each NZCV, 0-15), PRIMASK and CONTROL, in thread mode on MSP, on
+// PSP, and inside SVC's handler. A checksum of the registers is taken by each
+// round with an ADD chain, and must be the same as with none of them.
+// Results: rounds (0x00), the flags mismatches (0x04: 0), register mismatches
+// (0x08: 0), PRIMASK after with it set (0x0c: 1), CONTROL on PSP (0x10: 2),
+// handler rounds (0x14: 1), the pass word (0x18). Checked by hand.
+
+@00000000
+// Vector_Table:
+00 04 00 20  // .word 0x20000400
+4D 00 00 00  // .word 0x0000004d
+A1 01 00 00  // .word 0x000001a1
+A1 01 00 00  // .word 0x000001a1
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+79 01 00 00  // .word 0x00000179
+00 00 00 00  // .word 0x00000000
+00 00 00 00  // .word 0x00000000
+A1 01 00 00  // .word 0x000001a1
+A1 01 00 00  // .word 0x000001a1
+A1 01 00 00  // .word 0x000001a1
+A1 01 00 00  // .word 0x000001a1
+A1 01 00 00  // .word 0x000001a1
+// __program_start:
+20 27        // movs  r7, #32
+3F 06        // lsls  r7, r7, #24
+00 20        // movs  r0, #0
+38 60        // str   r0, [r7, #0]
+78 60        // str   r0, [r7, #4]
+B8 60        // str   r0, [r7, #8]
+78 61        // str   r0, [r7, #20]
+00 F0 2E F8  // bl    ba <rounds>
+01 20        // movs  r0, #1
+80 F3 10 88  // msr   PRIMASK, r0
+C0 46        // nop
+00 BF        // nop
+10 BF        // yield
+20 BF        // wfe
+30 BF        // wfi
+40 BF        // sev
+50 BF        // sevl
+90 BF        // nop   {9}
+F0 BF        // nop   {15}
+BF F3 5F 8F  // dmb   sy
+BF F3 4F 8F  // dsb   sy
+BF F3 6F 8F  // isb   sy
+BF F3 5B 8F  // dmb   ish
+BF F3 40 8F  // ssbb
+BF F3 61 8F  // isb   #1
+EF F3 10 80  // mrs   r0, PRIMASK
+F8 60        // str   r0, [r7, #12]
+62 B6        // cpsie i
+68 46        // mov   r0, sp
+80 38        // subs  r0, #128
+80 F3 09 88  // msr   PSP, r0
+02 20        // movs  r0, #2
+80 F3 14 88  // msr   CONTROL, r0
+BF F3 6F 8F  // isb   sy
+00 F0 07 F8  // bl    ba <rounds>
+EF F3 14 80  // mrs   r0, CONTROL
+38 61        // str   r0, [r7, #16]
+01 DF        // svc   1
+34 48        // ldr   r0, [pc, #208]
+B8 61        // str   r0, [r7, #24]
+00 DE        // udf   #0
+// rounds:
+00 B5        // push  {lr}
+0F 26        // movs  r6, #15
+35 07        // lsls  r5, r6, #28
+85 F3 00 88  // msr   CPSR_f, r5
+C0 46        // nop
+00 BF        // nop
+10 BF        // yield
+20 BF        // wfe
+30 BF        // wfi
+40 BF        // sev
+50 BF        // sevl
+90 BF        // nop   {9}
+F0 BF        // nop   {15}
+BF F3 5F 8F  // dmb   sy
+BF F3 4F 8F  // dsb   sy
+BF F3 6F 8F  // isb   sy
+BF F3 5B 8F  // dmb   ish
+BF F3 40 8F  // ssbb
+BF F3 61 8F  // isb   #1
+EF F3 00 84  // mrs   r4, CPSR
+AC 42        // cmp   r4, r5
+02 D0        // beq.n fc <rounds+0x42>
+78 68        // ldr   r0, [r7, #4]
+01 30        // adds  r0, #1
+78 60        // str   r0, [r7, #4]
+38 68        // ldr   r0, [r7, #0]
+01 30        // adds  r0, #1
+38 60        // str   r0, [r7, #0]
+01 3E        // subs  r6, #1
+DB D5        // bpl.n be <rounds+0x4>
+21 48        // ldr   r0, [pc, #132]
+21 49        // ldr   r1, [pc, #132]
+22 4A        // ldr   r2, [pc, #136]
+22 4B        // ldr   r3, [pc, #136]
+88 46        // mov   r8, r1
+91 46        // mov   r9, r2
+9A 46        // mov   sl, r3
+83 46        // mov   fp, r0
+8C 46        // mov   ip, r1
+6D 46        // mov   r5, sp
+20 4E        // ldr   r6, [pc, #128]
+B6 46        // mov   lr, r6
+C0 46        // nop
+00 BF        // nop
+10 BF        // yield
+20 BF        // wfe
+30 BF        // wfi
+40 BF        // sev
+50 BF        // sevl
+90 BF        // nop   {9}
+F0 BF        // nop   {15}
+BF F3 5F 8F  // dmb   sy
+BF F3 4F 8F  // dsb   sy
+BF F3 6F 8F  // isb   sy
+BF F3 5B 8F  // dmb   ish
+BF F3 40 8F  // ssbb
+BF F3 61 8F  // isb   #1
+76 45        // cmp   r6, lr
+11 D1        // bne.n 170 <bad>
+88 45        // cmp   r8, r1
+0F D1        // bne.n 170 <bad>
+91 45        // cmp   r9, r2
+0D D1        // bne.n 170 <bad>
+9A 45        // cmp   sl, r3
+0B D1        // bne.n 170 <bad>
+83 45        // cmp   fp, r0
+09 D1        // bne.n 170 <bad>
+8C 45        // cmp   ip, r1
+07 D1        // bne.n 170 <bad>
+08 43        // orrs  r0, r1
+10 43        // orrs  r0, r2
+18 43        // orrs  r0, r3
+01 30        // adds  r0, #1
+02 D1        // bne.n 170 <bad>
+68 46        // mov   r0, sp
+85 42        // cmp   r5, r0
+02 D0        // beq.n 176 <good>
+// bad:
+B8 68        // ldr   r0, [r7, #8]
+01 30        // adds  r0, #1
+B8 60        // str   r0, [r7, #8]
+// good:
+00 BD        // pop   {pc}
+// SVC_Handler:
+70 B5        // push  {r4, r5, r6, lr}
+78 69        // ldr   r0, [r7, #20]
+01 30        // adds  r0, #1
+78 61        // str   r0, [r7, #20]
+FF F7 9B FF  // bl    ba <rounds>
+70 BD        // pop   {r4, r5, r6, pc}
+00 00        // .short 0x0000
+0D 60 0D 60  // .word 0x600d600d
+11 11 11 11  // .word 0x11111111
+22 22 22 22  // .word 0x22222222
+44 44 44 44  // .word 0x44444444
+88 88 88 88  // .word 0x88888888
+35 12 5A 5A  // .word 0x5a5a1235
+// Default_Handler:
+00 DE        // udf   #0

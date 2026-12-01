@@ -1,0 +1,7 @@
+// Every exceptions program (submit/exceptions/NN_<name>/) passes by storing
+// the pass word, 0x600D600D, at 0x20000000 (the grader checks more: see the
+// website).
+@00000000 0d
+@00000001 60
+@00000002 0d
+@00000003 60

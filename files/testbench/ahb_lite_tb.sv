@@ -27,7 +27,7 @@
 //
 // It doesn't check timing or results; check-program does that. Run it with
 // waits in memory (ahb_mem's +MEM_WAITS=<percent>, +MEM_WAIT_SEED=<n>) to
-// exercise the waited cases; tools/ahb_suite.sh runs every program that way.
+// exercise the waited cases; tools/testing/run/run_test_programs.py --ahb runs every program that way.
 //
 //   vvp ahb_lite_tb +TEST=<dir>/<name> [+MEM_WAITS=<percent>] [program_tb's plusargs]
 //

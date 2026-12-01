@@ -2,7 +2,7 @@
 // other instruction, 40 in a row), but one instruction later, so the loads and
 // stores fall on the other half of each fetched word.
 
-// Week 8: the vector table comes first (tools/thumb_asm.py), and the program starts at 0x50.
+// Week 8: the vector table comes first (tools/testing/generate/program_builder.py), and the program starts at 0x50.
 @00000000
 00 04 00 20  // .word 0x20000400  (SP at reset)
 51 00 00 00  // .word 0x00000051  (Reset)

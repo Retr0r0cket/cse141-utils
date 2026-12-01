@@ -1,513 +1,513 @@
 // Forwarding (load producers): each result used 1 to 4 instructions later, as
 // operand A, B, store data, shift amount, shift data, address offset, compare, MOV
 // 
-// Made by tools/gen_stress.py (just gen-stress); expected outputs from the
-// golden model, tools/thumb_iss.py. Results go to SRAM from 0x20000000.
+// Made by tools/testing/generate/generate_programs.py stress (just testing generate stress); expected outputs from the
+// golden model, tools/testing/model/golden_model.py. Results go to SRAM from 0x20000000.
 @00000000
-00 04 00 20  // .word 0x20000400  (SP at reset)
-51 00 00 00  // .word 0x00000051  (Reset)
-4D 00 00 00  // .word 0x0000004d  (vector 2)
-4D 00 00 00  // .word 0x0000004d  (vector 3)
-4D 00 00 00  // .word 0x0000004d  (vector 4)
-4D 00 00 00  // .word 0x0000004d  (vector 5)
-4D 00 00 00  // .word 0x0000004d  (vector 6)
-4D 00 00 00  // .word 0x0000004d  (vector 7)
-4D 00 00 00  // .word 0x0000004d  (vector 8)
-4D 00 00 00  // .word 0x0000004d  (vector 9)
-4D 00 00 00  // .word 0x0000004d  (vector 10)
-4D 00 00 00  // .word 0x0000004d  (vector 11)
-4D 00 00 00  // .word 0x0000004d  (vector 12)
-4D 00 00 00  // .word 0x0000004d  (vector 13)
-4D 00 00 00  // .word 0x0000004d  (vector 14)
-4D 00 00 00  // .word 0x0000004d  (vector 15)
-4D 00 00 00  // .word 0x0000004d  (vector 16)
-4D 00 00 00  // .word 0x0000004d  (vector 17)
-4D 00 00 00  // .word 0x0000004d  (vector 18)
-00 DE        // 004c: udf    #0   (every unexpected exception lands here)
-00 BF        // 004e: nop    (align)
-08 20        // 0050: movs   r0, #8
-80 46        // 0052: mov    r8, r0
-04 20        // 0054: movs   r0, #4
-81 46        // 0056: mov    r9, r0
-02 20        // 0058: movs   r0, #2
-82 46        // 005a: mov    r10, r0
-01 20        // 005c: movs   r0, #1
-83 46        // 005e: mov    r11, r0
-00 20        // 0060: movs   r0, #0
-84 46        // 0062: mov    r12, r0
-20 26        // 0064: movs   r6, #32
-36 02        // 0066: lsls   r6, r6, #8
-36 02        // 0068: lsls   r6, r6, #8
-36 02        // 006a: lsls   r6, r6, #8
-20 24        // 006c: movs   r4, #32
-24 02        // 006e: lsls   r4, r4, #8
-24 02        // 0070: lsls   r4, r4, #8
-03 34        // 0072: adds   r4, #3
-24 02        // 0074: lsls   r4, r4, #8
-0D 25        // 0076: movs   r5, #13
-2D 02        // 0078: lsls   r5, r5, #8
-0C 35        // 007a: adds   r5, #12
-2D 02        // 007c: lsls   r5, r5, #8
-0B 35        // 007e: adds   r5, #11
-2D 02        // 0080: lsls   r5, r5, #8
-0A 35        // 0082: adds   r5, #10
-25 60        // 0084: str    r5, [r4, #0]
-11 25        // 0086: movs   r5, #17
-2D 02        // 0088: lsls   r5, r5, #8
-10 35        // 008a: adds   r5, #16
-2D 02        // 008c: lsls   r5, r5, #8
-0F 35        // 008e: adds   r5, #15
-2D 02        // 0090: lsls   r5, r5, #8
-0E 35        // 0092: adds   r5, #14
-65 60        // 0094: str    r5, [r4, #4]
-15 25        // 0096: movs   r5, #21
-2D 02        // 0098: lsls   r5, r5, #8
-14 35        // 009a: adds   r5, #20
-2D 02        // 009c: lsls   r5, r5, #8
-13 35        // 009e: adds   r5, #19
-2D 02        // 00a0: lsls   r5, r5, #8
-12 35        // 00a2: adds   r5, #18
-A5 60        // 00a4: str    r5, [r4, #8]
-19 25        // 00a6: movs   r5, #25
-2D 02        // 00a8: lsls   r5, r5, #8
-18 35        // 00aa: adds   r5, #24
-2D 02        // 00ac: lsls   r5, r5, #8
-17 35        // 00ae: adds   r5, #23
-2D 02        // 00b0: lsls   r5, r5, #8
-16 35        // 00b2: adds   r5, #22
-E5 60        // 00b4: str    r5, [r4, #12]
-0D 25        // 00b6: movs   r5, #13
-25 61        // 00b8: str    r5, [r4, #16]
-41 20        // 00ba: movs   r0, #65
-0B 46        // 00bc: mov    r3, r1
-0B 46        // 00be: mov    r3, r1
-0B 46        // 00c0: mov    r3, r1
-0B 46        // 00c2: mov    r3, r1
-03 21        // 00c4: movs   r1, #3
-20 69        // 00c6: ldr    r0, [r4, #16]
-42 18        // 00c8: adds   r2, r0, r1
-32 60        // 00ca: str    r2, [r6, #0]
-04 36        // 00cc: adds   r6, #4
-42 20        // 00ce: movs   r0, #66
-0B 46        // 00d0: mov    r3, r1
-0B 46        // 00d2: mov    r3, r1
-0B 46        // 00d4: mov    r3, r1
-0B 46        // 00d6: mov    r3, r1
-03 21        // 00d8: movs   r1, #3
-20 69        // 00da: ldr    r0, [r4, #16]
-0A 1A        // 00dc: subs   r2, r1, r0
-32 60        // 00de: str    r2, [r6, #0]
-04 36        // 00e0: adds   r6, #4
-43 20        // 00e2: movs   r0, #67
-0B 46        // 00e4: mov    r3, r1
-0B 46        // 00e6: mov    r3, r1
-0B 46        // 00e8: mov    r3, r1
-0B 46        // 00ea: mov    r3, r1
-03 21        // 00ec: movs   r1, #3
-20 69        // 00ee: ldr    r0, [r4, #16]
-60 61        // 00f0: str    r0, [r4, #20]
-62 69        // 00f2: ldr    r2, [r4, #20]
-32 60        // 00f4: str    r2, [r6, #0]
-04 36        // 00f6: adds   r6, #4
-44 20        // 00f8: movs   r0, #68
-0B 46        // 00fa: mov    r3, r1
-0B 46        // 00fc: mov    r3, r1
-0B 46        // 00fe: mov    r3, r1
-0B 46        // 0100: mov    r3, r1
-03 21        // 0102: movs   r1, #3
-20 69        // 0104: ldr    r0, [r4, #16]
-0A 46        // 0106: mov    r2, r1
-82 40        // 0108: lsls   r2, r0
-32 60        // 010a: str    r2, [r6, #0]
-04 36        // 010c: adds   r6, #4
-45 20        // 010e: movs   r0, #69
-0B 46        // 0110: mov    r3, r1
-0B 46        // 0112: mov    r3, r1
-0B 46        // 0114: mov    r3, r1
-0B 46        // 0116: mov    r3, r1
-03 21        // 0118: movs   r1, #3
-20 69        // 011a: ldr    r0, [r4, #16]
-C2 00        // 011c: lsls   r2, r0, #3
-32 60        // 011e: str    r2, [r6, #0]
-04 36        // 0120: adds   r6, #4
-46 20        // 0122: movs   r0, #70
-0B 46        // 0124: mov    r3, r1
-0B 46        // 0126: mov    r3, r1
-0B 46        // 0128: mov    r3, r1
-0B 46        // 012a: mov    r3, r1
-03 21        // 012c: movs   r1, #3
-20 69        // 012e: ldr    r0, [r4, #16]
-22 5C        // 0130: ldrb   r2, [r4, r0]
-32 60        // 0132: str    r2, [r6, #0]
-04 36        // 0134: adds   r6, #4
-47 20        // 0136: movs   r0, #71
-0B 46        // 0138: mov    r3, r1
-0B 46        // 013a: mov    r3, r1
-0B 46        // 013c: mov    r3, r1
-0B 46        // 013e: mov    r3, r1
-03 21        // 0140: movs   r1, #3
-20 69        // 0142: ldr    r0, [r4, #16]
-09 28        // 0144: cmp    r0, #9
-62 46        // 0146: mov    r2, r12
-00 D5        // 0148: bpl    f8
-42 44        // 014a: add    r2, r8
+00 04 00 20 // 0000: SP at reset
+51 00 00 00 // 0004: Reset
+4D 00 00 00 // 0008: vector 2
+4D 00 00 00 // 000c: vector 3
+4D 00 00 00 // 0010: vector 4
+4D 00 00 00 // 0014: vector 5
+4D 00 00 00 // 0018: vector 6
+4D 00 00 00 // 001c: vector 7
+4D 00 00 00 // 0020: vector 8
+4D 00 00 00 // 0024: vector 9
+4D 00 00 00 // 0028: vector 10
+4D 00 00 00 // 002c: vector 11
+4D 00 00 00 // 0030: vector 12
+4D 00 00 00 // 0034: vector 13
+4D 00 00 00 // 0038: vector 14
+4D 00 00 00 // 003c: vector 15
+4D 00 00 00 // 0040: vector 16
+4D 00 00 00 // 0044: vector 17
+4D 00 00 00 // 0048: vector 18
+00 DE       // 004c: udf #0  (every unexpected exception lands here)
+00 BF       // 004e: nop (align)
+08 20       // 0050: movs r0, #8
+80 46       // 0052: mov r8, r0
+04 20       // 0054: movs r0, #4
+81 46       // 0056: mov r9, r0
+02 20       // 0058: movs r0, #2
+82 46       // 005a: mov r10, r0
+01 20       // 005c: movs r0, #1
+83 46       // 005e: mov r11, r0
+00 20       // 0060: movs r0, #0
+84 46       // 0062: mov r12, r0
+20 26       // 0064: movs r6, #32
+36 02       // 0066: lsls r6, r6, #8
+36 02       // 0068: lsls r6, r6, #8
+36 02       // 006a: lsls r6, r6, #8
+20 24       // 006c: movs r4, #32
+24 02       // 006e: lsls r4, r4, #8
+24 02       // 0070: lsls r4, r4, #8
+03 34       // 0072: .inst.n 0x3403  @ adds r4, #3
+24 02       // 0074: lsls r4, r4, #8
+0D 25       // 0076: movs r5, #13
+2D 02       // 0078: lsls r5, r5, #8
+0C 35       // 007a: .inst.n 0x350c  @ adds r5, #12
+2D 02       // 007c: lsls r5, r5, #8
+0B 35       // 007e: .inst.n 0x350b  @ adds r5, #11
+2D 02       // 0080: lsls r5, r5, #8
+0A 35       // 0082: .inst.n 0x350a  @ adds r5, #10
+25 60       // 0084: str r5, [r4, #0]
+11 25       // 0086: movs r5, #17
+2D 02       // 0088: lsls r5, r5, #8
+10 35       // 008a: .inst.n 0x3510  @ adds r5, #16
+2D 02       // 008c: lsls r5, r5, #8
+0F 35       // 008e: .inst.n 0x350f  @ adds r5, #15
+2D 02       // 0090: lsls r5, r5, #8
+0E 35       // 0092: .inst.n 0x350e  @ adds r5, #14
+65 60       // 0094: str r5, [r4, #4]
+15 25       // 0096: movs r5, #21
+2D 02       // 0098: lsls r5, r5, #8
+14 35       // 009a: .inst.n 0x3514  @ adds r5, #20
+2D 02       // 009c: lsls r5, r5, #8
+13 35       // 009e: .inst.n 0x3513  @ adds r5, #19
+2D 02       // 00a0: lsls r5, r5, #8
+12 35       // 00a2: .inst.n 0x3512  @ adds r5, #18
+A5 60       // 00a4: str r5, [r4, #8]
+19 25       // 00a6: movs r5, #25
+2D 02       // 00a8: lsls r5, r5, #8
+18 35       // 00aa: .inst.n 0x3518  @ adds r5, #24
+2D 02       // 00ac: lsls r5, r5, #8
+17 35       // 00ae: .inst.n 0x3517  @ adds r5, #23
+2D 02       // 00b0: lsls r5, r5, #8
+16 35       // 00b2: .inst.n 0x3516  @ adds r5, #22
+E5 60       // 00b4: str r5, [r4, #12]
+0D 25       // 00b6: movs r5, #13
+25 61       // 00b8: str r5, [r4, #16]
+41 20       // 00ba: movs r0, #65
+0B 46       // 00bc: mov r3, r1
+0B 46       // 00be: mov r3, r1
+0B 46       // 00c0: mov r3, r1
+0B 46       // 00c2: mov r3, r1
+03 21       // 00c4: movs r1, #3
+20 69       // 00c6: ldr r0, [r4, #16]
+42 18       // 00c8: adds r2, r0, r1
+32 60       // 00ca: str r2, [r6, #0]
+04 36       // 00cc: .inst.n 0x3604  @ adds r6, #4
+42 20       // 00ce: movs r0, #66
+0B 46       // 00d0: mov r3, r1
+0B 46       // 00d2: mov r3, r1
+0B 46       // 00d4: mov r3, r1
+0B 46       // 00d6: mov r3, r1
+03 21       // 00d8: movs r1, #3
+20 69       // 00da: ldr r0, [r4, #16]
+0A 1A       // 00dc: subs r2, r1, r0
+32 60       // 00de: str r2, [r6, #0]
+04 36       // 00e0: .inst.n 0x3604  @ adds r6, #4
+43 20       // 00e2: movs r0, #67
+0B 46       // 00e4: mov r3, r1
+0B 46       // 00e6: mov r3, r1
+0B 46       // 00e8: mov r3, r1
+0B 46       // 00ea: mov r3, r1
+03 21       // 00ec: movs r1, #3
+20 69       // 00ee: ldr r0, [r4, #16]
+60 61       // 00f0: str r0, [r4, #20]
+62 69       // 00f2: ldr r2, [r4, #20]
+32 60       // 00f4: str r2, [r6, #0]
+04 36       // 00f6: .inst.n 0x3604  @ adds r6, #4
+44 20       // 00f8: movs r0, #68
+0B 46       // 00fa: mov r3, r1
+0B 46       // 00fc: mov r3, r1
+0B 46       // 00fe: mov r3, r1
+0B 46       // 0100: mov r3, r1
+03 21       // 0102: movs r1, #3
+20 69       // 0104: ldr r0, [r4, #16]
+0A 46       // 0106: mov r2, r1
+82 40       // 0108: lsls r2, r0
+32 60       // 010a: str r2, [r6, #0]
+04 36       // 010c: .inst.n 0x3604  @ adds r6, #4
+45 20       // 010e: movs r0, #69
+0B 46       // 0110: mov r3, r1
+0B 46       // 0112: mov r3, r1
+0B 46       // 0114: mov r3, r1
+0B 46       // 0116: mov r3, r1
+03 21       // 0118: movs r1, #3
+20 69       // 011a: ldr r0, [r4, #16]
+C2 00       // 011c: lsls r2, r0, #3
+32 60       // 011e: str r2, [r6, #0]
+04 36       // 0120: .inst.n 0x3604  @ adds r6, #4
+46 20       // 0122: movs r0, #70
+0B 46       // 0124: mov r3, r1
+0B 46       // 0126: mov r3, r1
+0B 46       // 0128: mov r3, r1
+0B 46       // 012a: mov r3, r1
+03 21       // 012c: movs r1, #3
+20 69       // 012e: ldr r0, [r4, #16]
+22 5C       // 0130: ldrb r2, [r4, r0]
+32 60       // 0132: str r2, [r6, #0]
+04 36       // 0134: .inst.n 0x3604  @ adds r6, #4
+47 20       // 0136: movs r0, #71
+0B 46       // 0138: mov r3, r1
+0B 46       // 013a: mov r3, r1
+0B 46       // 013c: mov r3, r1
+0B 46       // 013e: mov r3, r1
+03 21       // 0140: movs r1, #3
+20 69       // 0142: ldr r0, [r4, #16]
+09 28       // 0144: cmp r0, #9
+62 46       // 0146: mov r2, r12
+00 D5       // 0148: bpl.n f8
+42 44       // 014a: .inst.n 0x4442  @ add r2, r8
 // f8:
-00 D1        // 014c: bne    f9
-4A 44        // 014e: add    r2, r9
+00 D1       // 014c: bne.n f9
+4A 44       // 014e: .inst.n 0x444a  @ add r2, r9
 // f9:
-00 D3        // 0150: bcc    f10
-52 44        // 0152: add    r2, r10
+00 D3       // 0150: bcc.n f10
+52 44       // 0152: .inst.n 0x4452  @ add r2, r10
 // f10:
-00 D7        // 0154: bvc    f11
-5A 44        // 0156: add    r2, r11
+00 D7       // 0154: bvc.n f11
+5A 44       // 0156: .inst.n 0x445a  @ add r2, r11
 // f11:
-32 60        // 0158: str    r2, [r6, #0]
-04 36        // 015a: adds   r6, #4
-4C 20        // 015c: movs   r0, #76
-0B 46        // 015e: mov    r3, r1
-0B 46        // 0160: mov    r3, r1
-0B 46        // 0162: mov    r3, r1
-0B 46        // 0164: mov    r3, r1
-03 21        // 0166: movs   r1, #3
-20 69        // 0168: ldr    r0, [r4, #16]
-07 46        // 016a: mov    r7, r0
-3A 46        // 016c: mov    r2, r7
-32 60        // 016e: str    r2, [r6, #0]
-04 36        // 0170: adds   r6, #4
-4D 20        // 0172: movs   r0, #77
-0B 46        // 0174: mov    r3, r1
-0B 46        // 0176: mov    r3, r1
-0B 46        // 0178: mov    r3, r1
-0B 46        // 017a: mov    r3, r1
-03 21        // 017c: movs   r1, #3
-20 69        // 017e: ldr    r0, [r4, #16]
-0B 46        // 0180: mov    r3, r1
-42 18        // 0182: adds   r2, r0, r1
-32 60        // 0184: str    r2, [r6, #0]
-04 36        // 0186: adds   r6, #4
-4E 20        // 0188: movs   r0, #78
-0B 46        // 018a: mov    r3, r1
-0B 46        // 018c: mov    r3, r1
-0B 46        // 018e: mov    r3, r1
-0B 46        // 0190: mov    r3, r1
-03 21        // 0192: movs   r1, #3
-20 69        // 0194: ldr    r0, [r4, #16]
-0B 46        // 0196: mov    r3, r1
-0A 1A        // 0198: subs   r2, r1, r0
-32 60        // 019a: str    r2, [r6, #0]
-04 36        // 019c: adds   r6, #4
-4F 20        // 019e: movs   r0, #79
-0B 46        // 01a0: mov    r3, r1
-0B 46        // 01a2: mov    r3, r1
-0B 46        // 01a4: mov    r3, r1
-0B 46        // 01a6: mov    r3, r1
-03 21        // 01a8: movs   r1, #3
-20 69        // 01aa: ldr    r0, [r4, #16]
-0B 46        // 01ac: mov    r3, r1
-60 61        // 01ae: str    r0, [r4, #20]
-62 69        // 01b0: ldr    r2, [r4, #20]
-32 60        // 01b2: str    r2, [r6, #0]
-04 36        // 01b4: adds   r6, #4
-50 20        // 01b6: movs   r0, #80
-0B 46        // 01b8: mov    r3, r1
-0B 46        // 01ba: mov    r3, r1
-0B 46        // 01bc: mov    r3, r1
-0B 46        // 01be: mov    r3, r1
-03 21        // 01c0: movs   r1, #3
-20 69        // 01c2: ldr    r0, [r4, #16]
-0B 46        // 01c4: mov    r3, r1
-0A 46        // 01c6: mov    r2, r1
-82 40        // 01c8: lsls   r2, r0
-32 60        // 01ca: str    r2, [r6, #0]
-04 36        // 01cc: adds   r6, #4
-51 20        // 01ce: movs   r0, #81
-0B 46        // 01d0: mov    r3, r1
-0B 46        // 01d2: mov    r3, r1
-0B 46        // 01d4: mov    r3, r1
-0B 46        // 01d6: mov    r3, r1
-03 21        // 01d8: movs   r1, #3
-20 69        // 01da: ldr    r0, [r4, #16]
-0B 46        // 01dc: mov    r3, r1
-C2 00        // 01de: lsls   r2, r0, #3
-32 60        // 01e0: str    r2, [r6, #0]
-04 36        // 01e2: adds   r6, #4
-52 20        // 01e4: movs   r0, #82
-0B 46        // 01e6: mov    r3, r1
-0B 46        // 01e8: mov    r3, r1
-0B 46        // 01ea: mov    r3, r1
-0B 46        // 01ec: mov    r3, r1
-03 21        // 01ee: movs   r1, #3
-20 69        // 01f0: ldr    r0, [r4, #16]
-0B 46        // 01f2: mov    r3, r1
-22 5C        // 01f4: ldrb   r2, [r4, r0]
-32 60        // 01f6: str    r2, [r6, #0]
-04 36        // 01f8: adds   r6, #4
-53 20        // 01fa: movs   r0, #83
-0B 46        // 01fc: mov    r3, r1
-0B 46        // 01fe: mov    r3, r1
-0B 46        // 0200: mov    r3, r1
-0B 46        // 0202: mov    r3, r1
-03 21        // 0204: movs   r1, #3
-20 69        // 0206: ldr    r0, [r4, #16]
-0B 46        // 0208: mov    r3, r1
-09 28        // 020a: cmp    r0, #9
-62 46        // 020c: mov    r2, r12
-00 D5        // 020e: bpl    f20
-42 44        // 0210: add    r2, r8
+32 60       // 0158: str r2, [r6, #0]
+04 36       // 015a: .inst.n 0x3604  @ adds r6, #4
+4C 20       // 015c: movs r0, #76
+0B 46       // 015e: mov r3, r1
+0B 46       // 0160: mov r3, r1
+0B 46       // 0162: mov r3, r1
+0B 46       // 0164: mov r3, r1
+03 21       // 0166: movs r1, #3
+20 69       // 0168: ldr r0, [r4, #16]
+07 46       // 016a: mov r7, r0
+3A 46       // 016c: mov r2, r7
+32 60       // 016e: str r2, [r6, #0]
+04 36       // 0170: .inst.n 0x3604  @ adds r6, #4
+4D 20       // 0172: movs r0, #77
+0B 46       // 0174: mov r3, r1
+0B 46       // 0176: mov r3, r1
+0B 46       // 0178: mov r3, r1
+0B 46       // 017a: mov r3, r1
+03 21       // 017c: movs r1, #3
+20 69       // 017e: ldr r0, [r4, #16]
+0B 46       // 0180: mov r3, r1
+42 18       // 0182: adds r2, r0, r1
+32 60       // 0184: str r2, [r6, #0]
+04 36       // 0186: .inst.n 0x3604  @ adds r6, #4
+4E 20       // 0188: movs r0, #78
+0B 46       // 018a: mov r3, r1
+0B 46       // 018c: mov r3, r1
+0B 46       // 018e: mov r3, r1
+0B 46       // 0190: mov r3, r1
+03 21       // 0192: movs r1, #3
+20 69       // 0194: ldr r0, [r4, #16]
+0B 46       // 0196: mov r3, r1
+0A 1A       // 0198: subs r2, r1, r0
+32 60       // 019a: str r2, [r6, #0]
+04 36       // 019c: .inst.n 0x3604  @ adds r6, #4
+4F 20       // 019e: movs r0, #79
+0B 46       // 01a0: mov r3, r1
+0B 46       // 01a2: mov r3, r1
+0B 46       // 01a4: mov r3, r1
+0B 46       // 01a6: mov r3, r1
+03 21       // 01a8: movs r1, #3
+20 69       // 01aa: ldr r0, [r4, #16]
+0B 46       // 01ac: mov r3, r1
+60 61       // 01ae: str r0, [r4, #20]
+62 69       // 01b0: ldr r2, [r4, #20]
+32 60       // 01b2: str r2, [r6, #0]
+04 36       // 01b4: .inst.n 0x3604  @ adds r6, #4
+50 20       // 01b6: movs r0, #80
+0B 46       // 01b8: mov r3, r1
+0B 46       // 01ba: mov r3, r1
+0B 46       // 01bc: mov r3, r1
+0B 46       // 01be: mov r3, r1
+03 21       // 01c0: movs r1, #3
+20 69       // 01c2: ldr r0, [r4, #16]
+0B 46       // 01c4: mov r3, r1
+0A 46       // 01c6: mov r2, r1
+82 40       // 01c8: lsls r2, r0
+32 60       // 01ca: str r2, [r6, #0]
+04 36       // 01cc: .inst.n 0x3604  @ adds r6, #4
+51 20       // 01ce: movs r0, #81
+0B 46       // 01d0: mov r3, r1
+0B 46       // 01d2: mov r3, r1
+0B 46       // 01d4: mov r3, r1
+0B 46       // 01d6: mov r3, r1
+03 21       // 01d8: movs r1, #3
+20 69       // 01da: ldr r0, [r4, #16]
+0B 46       // 01dc: mov r3, r1
+C2 00       // 01de: lsls r2, r0, #3
+32 60       // 01e0: str r2, [r6, #0]
+04 36       // 01e2: .inst.n 0x3604  @ adds r6, #4
+52 20       // 01e4: movs r0, #82
+0B 46       // 01e6: mov r3, r1
+0B 46       // 01e8: mov r3, r1
+0B 46       // 01ea: mov r3, r1
+0B 46       // 01ec: mov r3, r1
+03 21       // 01ee: movs r1, #3
+20 69       // 01f0: ldr r0, [r4, #16]
+0B 46       // 01f2: mov r3, r1
+22 5C       // 01f4: ldrb r2, [r4, r0]
+32 60       // 01f6: str r2, [r6, #0]
+04 36       // 01f8: .inst.n 0x3604  @ adds r6, #4
+53 20       // 01fa: movs r0, #83
+0B 46       // 01fc: mov r3, r1
+0B 46       // 01fe: mov r3, r1
+0B 46       // 0200: mov r3, r1
+0B 46       // 0202: mov r3, r1
+03 21       // 0204: movs r1, #3
+20 69       // 0206: ldr r0, [r4, #16]
+0B 46       // 0208: mov r3, r1
+09 28       // 020a: cmp r0, #9
+62 46       // 020c: mov r2, r12
+00 D5       // 020e: bpl.n f20
+42 44       // 0210: .inst.n 0x4442  @ add r2, r8
 // f20:
-00 D1        // 0212: bne    f21
-4A 44        // 0214: add    r2, r9
+00 D1       // 0212: bne.n f21
+4A 44       // 0214: .inst.n 0x444a  @ add r2, r9
 // f21:
-00 D3        // 0216: bcc    f22
-52 44        // 0218: add    r2, r10
+00 D3       // 0216: bcc.n f22
+52 44       // 0218: .inst.n 0x4452  @ add r2, r10
 // f22:
-00 D7        // 021a: bvc    f23
-5A 44        // 021c: add    r2, r11
+00 D7       // 021a: bvc.n f23
+5A 44       // 021c: .inst.n 0x445a  @ add r2, r11
 // f23:
-32 60        // 021e: str    r2, [r6, #0]
-04 36        // 0220: adds   r6, #4
-58 20        // 0222: movs   r0, #88
-0B 46        // 0224: mov    r3, r1
-0B 46        // 0226: mov    r3, r1
-0B 46        // 0228: mov    r3, r1
-0B 46        // 022a: mov    r3, r1
-03 21        // 022c: movs   r1, #3
-20 69        // 022e: ldr    r0, [r4, #16]
-0B 46        // 0230: mov    r3, r1
-07 46        // 0232: mov    r7, r0
-3A 46        // 0234: mov    r2, r7
-32 60        // 0236: str    r2, [r6, #0]
-04 36        // 0238: adds   r6, #4
-59 20        // 023a: movs   r0, #89
-0B 46        // 023c: mov    r3, r1
-0B 46        // 023e: mov    r3, r1
-0B 46        // 0240: mov    r3, r1
-0B 46        // 0242: mov    r3, r1
-03 21        // 0244: movs   r1, #3
-20 69        // 0246: ldr    r0, [r4, #16]
-0B 46        // 0248: mov    r3, r1
-0B 46        // 024a: mov    r3, r1
-42 18        // 024c: adds   r2, r0, r1
-32 60        // 024e: str    r2, [r6, #0]
-04 36        // 0250: adds   r6, #4
-5A 20        // 0252: movs   r0, #90
-0B 46        // 0254: mov    r3, r1
-0B 46        // 0256: mov    r3, r1
-0B 46        // 0258: mov    r3, r1
-0B 46        // 025a: mov    r3, r1
-03 21        // 025c: movs   r1, #3
-20 69        // 025e: ldr    r0, [r4, #16]
-0B 46        // 0260: mov    r3, r1
-0B 46        // 0262: mov    r3, r1
-0A 1A        // 0264: subs   r2, r1, r0
-32 60        // 0266: str    r2, [r6, #0]
-04 36        // 0268: adds   r6, #4
-5B 20        // 026a: movs   r0, #91
-0B 46        // 026c: mov    r3, r1
-0B 46        // 026e: mov    r3, r1
-0B 46        // 0270: mov    r3, r1
-0B 46        // 0272: mov    r3, r1
-03 21        // 0274: movs   r1, #3
-20 69        // 0276: ldr    r0, [r4, #16]
-0B 46        // 0278: mov    r3, r1
-0B 46        // 027a: mov    r3, r1
-60 61        // 027c: str    r0, [r4, #20]
-62 69        // 027e: ldr    r2, [r4, #20]
-32 60        // 0280: str    r2, [r6, #0]
-04 36        // 0282: adds   r6, #4
-5C 20        // 0284: movs   r0, #92
-0B 46        // 0286: mov    r3, r1
-0B 46        // 0288: mov    r3, r1
-0B 46        // 028a: mov    r3, r1
-0B 46        // 028c: mov    r3, r1
-03 21        // 028e: movs   r1, #3
-20 69        // 0290: ldr    r0, [r4, #16]
-0B 46        // 0292: mov    r3, r1
-0B 46        // 0294: mov    r3, r1
-0A 46        // 0296: mov    r2, r1
-82 40        // 0298: lsls   r2, r0
-32 60        // 029a: str    r2, [r6, #0]
-04 36        // 029c: adds   r6, #4
-5D 20        // 029e: movs   r0, #93
-0B 46        // 02a0: mov    r3, r1
-0B 46        // 02a2: mov    r3, r1
-0B 46        // 02a4: mov    r3, r1
-0B 46        // 02a6: mov    r3, r1
-03 21        // 02a8: movs   r1, #3
-20 69        // 02aa: ldr    r0, [r4, #16]
-0B 46        // 02ac: mov    r3, r1
-0B 46        // 02ae: mov    r3, r1
-C2 00        // 02b0: lsls   r2, r0, #3
-32 60        // 02b2: str    r2, [r6, #0]
-04 36        // 02b4: adds   r6, #4
-5E 20        // 02b6: movs   r0, #94
-0B 46        // 02b8: mov    r3, r1
-0B 46        // 02ba: mov    r3, r1
-0B 46        // 02bc: mov    r3, r1
-0B 46        // 02be: mov    r3, r1
-03 21        // 02c0: movs   r1, #3
-20 69        // 02c2: ldr    r0, [r4, #16]
-0B 46        // 02c4: mov    r3, r1
-0B 46        // 02c6: mov    r3, r1
-22 5C        // 02c8: ldrb   r2, [r4, r0]
-32 60        // 02ca: str    r2, [r6, #0]
-04 36        // 02cc: adds   r6, #4
-5F 20        // 02ce: movs   r0, #95
-0B 46        // 02d0: mov    r3, r1
-0B 46        // 02d2: mov    r3, r1
-0B 46        // 02d4: mov    r3, r1
-0B 46        // 02d6: mov    r3, r1
-03 21        // 02d8: movs   r1, #3
-20 69        // 02da: ldr    r0, [r4, #16]
-0B 46        // 02dc: mov    r3, r1
-0B 46        // 02de: mov    r3, r1
-09 28        // 02e0: cmp    r0, #9
-62 46        // 02e2: mov    r2, r12
-00 D5        // 02e4: bpl    f32
-42 44        // 02e6: add    r2, r8
+32 60       // 021e: str r2, [r6, #0]
+04 36       // 0220: .inst.n 0x3604  @ adds r6, #4
+58 20       // 0222: movs r0, #88
+0B 46       // 0224: mov r3, r1
+0B 46       // 0226: mov r3, r1
+0B 46       // 0228: mov r3, r1
+0B 46       // 022a: mov r3, r1
+03 21       // 022c: movs r1, #3
+20 69       // 022e: ldr r0, [r4, #16]
+0B 46       // 0230: mov r3, r1
+07 46       // 0232: mov r7, r0
+3A 46       // 0234: mov r2, r7
+32 60       // 0236: str r2, [r6, #0]
+04 36       // 0238: .inst.n 0x3604  @ adds r6, #4
+59 20       // 023a: movs r0, #89
+0B 46       // 023c: mov r3, r1
+0B 46       // 023e: mov r3, r1
+0B 46       // 0240: mov r3, r1
+0B 46       // 0242: mov r3, r1
+03 21       // 0244: movs r1, #3
+20 69       // 0246: ldr r0, [r4, #16]
+0B 46       // 0248: mov r3, r1
+0B 46       // 024a: mov r3, r1
+42 18       // 024c: adds r2, r0, r1
+32 60       // 024e: str r2, [r6, #0]
+04 36       // 0250: .inst.n 0x3604  @ adds r6, #4
+5A 20       // 0252: movs r0, #90
+0B 46       // 0254: mov r3, r1
+0B 46       // 0256: mov r3, r1
+0B 46       // 0258: mov r3, r1
+0B 46       // 025a: mov r3, r1
+03 21       // 025c: movs r1, #3
+20 69       // 025e: ldr r0, [r4, #16]
+0B 46       // 0260: mov r3, r1
+0B 46       // 0262: mov r3, r1
+0A 1A       // 0264: subs r2, r1, r0
+32 60       // 0266: str r2, [r6, #0]
+04 36       // 0268: .inst.n 0x3604  @ adds r6, #4
+5B 20       // 026a: movs r0, #91
+0B 46       // 026c: mov r3, r1
+0B 46       // 026e: mov r3, r1
+0B 46       // 0270: mov r3, r1
+0B 46       // 0272: mov r3, r1
+03 21       // 0274: movs r1, #3
+20 69       // 0276: ldr r0, [r4, #16]
+0B 46       // 0278: mov r3, r1
+0B 46       // 027a: mov r3, r1
+60 61       // 027c: str r0, [r4, #20]
+62 69       // 027e: ldr r2, [r4, #20]
+32 60       // 0280: str r2, [r6, #0]
+04 36       // 0282: .inst.n 0x3604  @ adds r6, #4
+5C 20       // 0284: movs r0, #92
+0B 46       // 0286: mov r3, r1
+0B 46       // 0288: mov r3, r1
+0B 46       // 028a: mov r3, r1
+0B 46       // 028c: mov r3, r1
+03 21       // 028e: movs r1, #3
+20 69       // 0290: ldr r0, [r4, #16]
+0B 46       // 0292: mov r3, r1
+0B 46       // 0294: mov r3, r1
+0A 46       // 0296: mov r2, r1
+82 40       // 0298: lsls r2, r0
+32 60       // 029a: str r2, [r6, #0]
+04 36       // 029c: .inst.n 0x3604  @ adds r6, #4
+5D 20       // 029e: movs r0, #93
+0B 46       // 02a0: mov r3, r1
+0B 46       // 02a2: mov r3, r1
+0B 46       // 02a4: mov r3, r1
+0B 46       // 02a6: mov r3, r1
+03 21       // 02a8: movs r1, #3
+20 69       // 02aa: ldr r0, [r4, #16]
+0B 46       // 02ac: mov r3, r1
+0B 46       // 02ae: mov r3, r1
+C2 00       // 02b0: lsls r2, r0, #3
+32 60       // 02b2: str r2, [r6, #0]
+04 36       // 02b4: .inst.n 0x3604  @ adds r6, #4
+5E 20       // 02b6: movs r0, #94
+0B 46       // 02b8: mov r3, r1
+0B 46       // 02ba: mov r3, r1
+0B 46       // 02bc: mov r3, r1
+0B 46       // 02be: mov r3, r1
+03 21       // 02c0: movs r1, #3
+20 69       // 02c2: ldr r0, [r4, #16]
+0B 46       // 02c4: mov r3, r1
+0B 46       // 02c6: mov r3, r1
+22 5C       // 02c8: ldrb r2, [r4, r0]
+32 60       // 02ca: str r2, [r6, #0]
+04 36       // 02cc: .inst.n 0x3604  @ adds r6, #4
+5F 20       // 02ce: movs r0, #95
+0B 46       // 02d0: mov r3, r1
+0B 46       // 02d2: mov r3, r1
+0B 46       // 02d4: mov r3, r1
+0B 46       // 02d6: mov r3, r1
+03 21       // 02d8: movs r1, #3
+20 69       // 02da: ldr r0, [r4, #16]
+0B 46       // 02dc: mov r3, r1
+0B 46       // 02de: mov r3, r1
+09 28       // 02e0: cmp r0, #9
+62 46       // 02e2: mov r2, r12
+00 D5       // 02e4: bpl.n f32
+42 44       // 02e6: .inst.n 0x4442  @ add r2, r8
 // f32:
-00 D1        // 02e8: bne    f33
-4A 44        // 02ea: add    r2, r9
+00 D1       // 02e8: bne.n f33
+4A 44       // 02ea: .inst.n 0x444a  @ add r2, r9
 // f33:
-00 D3        // 02ec: bcc    f34
-52 44        // 02ee: add    r2, r10
+00 D3       // 02ec: bcc.n f34
+52 44       // 02ee: .inst.n 0x4452  @ add r2, r10
 // f34:
-00 D7        // 02f0: bvc    f35
-5A 44        // 02f2: add    r2, r11
+00 D7       // 02f0: bvc.n f35
+5A 44       // 02f2: .inst.n 0x445a  @ add r2, r11
 // f35:
-32 60        // 02f4: str    r2, [r6, #0]
-04 36        // 02f6: adds   r6, #4
-64 20        // 02f8: movs   r0, #100
-0B 46        // 02fa: mov    r3, r1
-0B 46        // 02fc: mov    r3, r1
-0B 46        // 02fe: mov    r3, r1
-0B 46        // 0300: mov    r3, r1
-03 21        // 0302: movs   r1, #3
-20 69        // 0304: ldr    r0, [r4, #16]
-0B 46        // 0306: mov    r3, r1
-0B 46        // 0308: mov    r3, r1
-07 46        // 030a: mov    r7, r0
-3A 46        // 030c: mov    r2, r7
-32 60        // 030e: str    r2, [r6, #0]
-04 36        // 0310: adds   r6, #4
-65 20        // 0312: movs   r0, #101
-0B 46        // 0314: mov    r3, r1
-0B 46        // 0316: mov    r3, r1
-0B 46        // 0318: mov    r3, r1
-0B 46        // 031a: mov    r3, r1
-03 21        // 031c: movs   r1, #3
-20 69        // 031e: ldr    r0, [r4, #16]
-0B 46        // 0320: mov    r3, r1
-0B 46        // 0322: mov    r3, r1
-0B 46        // 0324: mov    r3, r1
-42 18        // 0326: adds   r2, r0, r1
-32 60        // 0328: str    r2, [r6, #0]
-04 36        // 032a: adds   r6, #4
-66 20        // 032c: movs   r0, #102
-0B 46        // 032e: mov    r3, r1
-0B 46        // 0330: mov    r3, r1
-0B 46        // 0332: mov    r3, r1
-0B 46        // 0334: mov    r3, r1
-03 21        // 0336: movs   r1, #3
-20 69        // 0338: ldr    r0, [r4, #16]
-0B 46        // 033a: mov    r3, r1
-0B 46        // 033c: mov    r3, r1
-0B 46        // 033e: mov    r3, r1
-0A 1A        // 0340: subs   r2, r1, r0
-32 60        // 0342: str    r2, [r6, #0]
-04 36        // 0344: adds   r6, #4
-67 20        // 0346: movs   r0, #103
-0B 46        // 0348: mov    r3, r1
-0B 46        // 034a: mov    r3, r1
-0B 46        // 034c: mov    r3, r1
-0B 46        // 034e: mov    r3, r1
-03 21        // 0350: movs   r1, #3
-20 69        // 0352: ldr    r0, [r4, #16]
-0B 46        // 0354: mov    r3, r1
-0B 46        // 0356: mov    r3, r1
-0B 46        // 0358: mov    r3, r1
-60 61        // 035a: str    r0, [r4, #20]
-62 69        // 035c: ldr    r2, [r4, #20]
-32 60        // 035e: str    r2, [r6, #0]
-04 36        // 0360: adds   r6, #4
-68 20        // 0362: movs   r0, #104
-0B 46        // 0364: mov    r3, r1
-0B 46        // 0366: mov    r3, r1
-0B 46        // 0368: mov    r3, r1
-0B 46        // 036a: mov    r3, r1
-03 21        // 036c: movs   r1, #3
-20 69        // 036e: ldr    r0, [r4, #16]
-0B 46        // 0370: mov    r3, r1
-0B 46        // 0372: mov    r3, r1
-0B 46        // 0374: mov    r3, r1
-0A 46        // 0376: mov    r2, r1
-82 40        // 0378: lsls   r2, r0
-32 60        // 037a: str    r2, [r6, #0]
-04 36        // 037c: adds   r6, #4
-69 20        // 037e: movs   r0, #105
-0B 46        // 0380: mov    r3, r1
-0B 46        // 0382: mov    r3, r1
-0B 46        // 0384: mov    r3, r1
-0B 46        // 0386: mov    r3, r1
-03 21        // 0388: movs   r1, #3
-20 69        // 038a: ldr    r0, [r4, #16]
-0B 46        // 038c: mov    r3, r1
-0B 46        // 038e: mov    r3, r1
-0B 46        // 0390: mov    r3, r1
-C2 00        // 0392: lsls   r2, r0, #3
-32 60        // 0394: str    r2, [r6, #0]
-04 36        // 0396: adds   r6, #4
-6A 20        // 0398: movs   r0, #106
-0B 46        // 039a: mov    r3, r1
-0B 46        // 039c: mov    r3, r1
-0B 46        // 039e: mov    r3, r1
-0B 46        // 03a0: mov    r3, r1
-03 21        // 03a2: movs   r1, #3
-20 69        // 03a4: ldr    r0, [r4, #16]
-0B 46        // 03a6: mov    r3, r1
-0B 46        // 03a8: mov    r3, r1
-0B 46        // 03aa: mov    r3, r1
-22 5C        // 03ac: ldrb   r2, [r4, r0]
-32 60        // 03ae: str    r2, [r6, #0]
-04 36        // 03b0: adds   r6, #4
-6B 20        // 03b2: movs   r0, #107
-0B 46        // 03b4: mov    r3, r1
-0B 46        // 03b6: mov    r3, r1
-0B 46        // 03b8: mov    r3, r1
-0B 46        // 03ba: mov    r3, r1
-03 21        // 03bc: movs   r1, #3
-20 69        // 03be: ldr    r0, [r4, #16]
-0B 46        // 03c0: mov    r3, r1
-0B 46        // 03c2: mov    r3, r1
-0B 46        // 03c4: mov    r3, r1
-09 28        // 03c6: cmp    r0, #9
-62 46        // 03c8: mov    r2, r12
-00 D5        // 03ca: bpl    f44
-42 44        // 03cc: add    r2, r8
+32 60       // 02f4: str r2, [r6, #0]
+04 36       // 02f6: .inst.n 0x3604  @ adds r6, #4
+64 20       // 02f8: movs r0, #100
+0B 46       // 02fa: mov r3, r1
+0B 46       // 02fc: mov r3, r1
+0B 46       // 02fe: mov r3, r1
+0B 46       // 0300: mov r3, r1
+03 21       // 0302: movs r1, #3
+20 69       // 0304: ldr r0, [r4, #16]
+0B 46       // 0306: mov r3, r1
+0B 46       // 0308: mov r3, r1
+07 46       // 030a: mov r7, r0
+3A 46       // 030c: mov r2, r7
+32 60       // 030e: str r2, [r6, #0]
+04 36       // 0310: .inst.n 0x3604  @ adds r6, #4
+65 20       // 0312: movs r0, #101
+0B 46       // 0314: mov r3, r1
+0B 46       // 0316: mov r3, r1
+0B 46       // 0318: mov r3, r1
+0B 46       // 031a: mov r3, r1
+03 21       // 031c: movs r1, #3
+20 69       // 031e: ldr r0, [r4, #16]
+0B 46       // 0320: mov r3, r1
+0B 46       // 0322: mov r3, r1
+0B 46       // 0324: mov r3, r1
+42 18       // 0326: adds r2, r0, r1
+32 60       // 0328: str r2, [r6, #0]
+04 36       // 032a: .inst.n 0x3604  @ adds r6, #4
+66 20       // 032c: movs r0, #102
+0B 46       // 032e: mov r3, r1
+0B 46       // 0330: mov r3, r1
+0B 46       // 0332: mov r3, r1
+0B 46       // 0334: mov r3, r1
+03 21       // 0336: movs r1, #3
+20 69       // 0338: ldr r0, [r4, #16]
+0B 46       // 033a: mov r3, r1
+0B 46       // 033c: mov r3, r1
+0B 46       // 033e: mov r3, r1
+0A 1A       // 0340: subs r2, r1, r0
+32 60       // 0342: str r2, [r6, #0]
+04 36       // 0344: .inst.n 0x3604  @ adds r6, #4
+67 20       // 0346: movs r0, #103
+0B 46       // 0348: mov r3, r1
+0B 46       // 034a: mov r3, r1
+0B 46       // 034c: mov r3, r1
+0B 46       // 034e: mov r3, r1
+03 21       // 0350: movs r1, #3
+20 69       // 0352: ldr r0, [r4, #16]
+0B 46       // 0354: mov r3, r1
+0B 46       // 0356: mov r3, r1
+0B 46       // 0358: mov r3, r1
+60 61       // 035a: str r0, [r4, #20]
+62 69       // 035c: ldr r2, [r4, #20]
+32 60       // 035e: str r2, [r6, #0]
+04 36       // 0360: .inst.n 0x3604  @ adds r6, #4
+68 20       // 0362: movs r0, #104
+0B 46       // 0364: mov r3, r1
+0B 46       // 0366: mov r3, r1
+0B 46       // 0368: mov r3, r1
+0B 46       // 036a: mov r3, r1
+03 21       // 036c: movs r1, #3
+20 69       // 036e: ldr r0, [r4, #16]
+0B 46       // 0370: mov r3, r1
+0B 46       // 0372: mov r3, r1
+0B 46       // 0374: mov r3, r1
+0A 46       // 0376: mov r2, r1
+82 40       // 0378: lsls r2, r0
+32 60       // 037a: str r2, [r6, #0]
+04 36       // 037c: .inst.n 0x3604  @ adds r6, #4
+69 20       // 037e: movs r0, #105
+0B 46       // 0380: mov r3, r1
+0B 46       // 0382: mov r3, r1
+0B 46       // 0384: mov r3, r1
+0B 46       // 0386: mov r3, r1
+03 21       // 0388: movs r1, #3
+20 69       // 038a: ldr r0, [r4, #16]
+0B 46       // 038c: mov r3, r1
+0B 46       // 038e: mov r3, r1
+0B 46       // 0390: mov r3, r1
+C2 00       // 0392: lsls r2, r0, #3
+32 60       // 0394: str r2, [r6, #0]
+04 36       // 0396: .inst.n 0x3604  @ adds r6, #4
+6A 20       // 0398: movs r0, #106
+0B 46       // 039a: mov r3, r1
+0B 46       // 039c: mov r3, r1
+0B 46       // 039e: mov r3, r1
+0B 46       // 03a0: mov r3, r1
+03 21       // 03a2: movs r1, #3
+20 69       // 03a4: ldr r0, [r4, #16]
+0B 46       // 03a6: mov r3, r1
+0B 46       // 03a8: mov r3, r1
+0B 46       // 03aa: mov r3, r1
+22 5C       // 03ac: ldrb r2, [r4, r0]
+32 60       // 03ae: str r2, [r6, #0]
+04 36       // 03b0: .inst.n 0x3604  @ adds r6, #4
+6B 20       // 03b2: movs r0, #107
+0B 46       // 03b4: mov r3, r1
+0B 46       // 03b6: mov r3, r1
+0B 46       // 03b8: mov r3, r1
+0B 46       // 03ba: mov r3, r1
+03 21       // 03bc: movs r1, #3
+20 69       // 03be: ldr r0, [r4, #16]
+0B 46       // 03c0: mov r3, r1
+0B 46       // 03c2: mov r3, r1
+0B 46       // 03c4: mov r3, r1
+09 28       // 03c6: cmp r0, #9
+62 46       // 03c8: mov r2, r12
+00 D5       // 03ca: bpl.n f44
+42 44       // 03cc: .inst.n 0x4442  @ add r2, r8
 // f44:
-00 D1        // 03ce: bne    f45
-4A 44        // 03d0: add    r2, r9
+00 D1       // 03ce: bne.n f45
+4A 44       // 03d0: .inst.n 0x444a  @ add r2, r9
 // f45:
-00 D3        // 03d2: bcc    f46
-52 44        // 03d4: add    r2, r10
+00 D3       // 03d2: bcc.n f46
+52 44       // 03d4: .inst.n 0x4452  @ add r2, r10
 // f46:
-00 D7        // 03d6: bvc    f47
-5A 44        // 03d8: add    r2, r11
+00 D7       // 03d6: bvc.n f47
+5A 44       // 03d8: .inst.n 0x445a  @ add r2, r11
 // f47:
-32 60        // 03da: str    r2, [r6, #0]
-04 36        // 03dc: adds   r6, #4
-70 20        // 03de: movs   r0, #112
-0B 46        // 03e0: mov    r3, r1
-0B 46        // 03e2: mov    r3, r1
-0B 46        // 03e4: mov    r3, r1
-0B 46        // 03e6: mov    r3, r1
-03 21        // 03e8: movs   r1, #3
-20 69        // 03ea: ldr    r0, [r4, #16]
-0B 46        // 03ec: mov    r3, r1
-0B 46        // 03ee: mov    r3, r1
-0B 46        // 03f0: mov    r3, r1
-07 46        // 03f2: mov    r7, r0
-3A 46        // 03f4: mov    r2, r7
-32 60        // 03f6: str    r2, [r6, #0]
-04 36        // 03f8: adds   r6, #4
-00 DE        // 03fa: udf    #0          @ halt
+32 60       // 03da: str r2, [r6, #0]
+04 36       // 03dc: .inst.n 0x3604  @ adds r6, #4
+70 20       // 03de: movs r0, #112
+0B 46       // 03e0: mov r3, r1
+0B 46       // 03e2: mov r3, r1
+0B 46       // 03e4: mov r3, r1
+0B 46       // 03e6: mov r3, r1
+03 21       // 03e8: movs r1, #3
+20 69       // 03ea: ldr r0, [r4, #16]
+0B 46       // 03ec: mov r3, r1
+0B 46       // 03ee: mov r3, r1
+0B 46       // 03f0: mov r3, r1
+07 46       // 03f2: mov r7, r0
+3A 46       // 03f4: mov r2, r7
+32 60       // 03f6: str r2, [r6, #0]
+04 36       // 03f8: .inst.n 0x3604  @ adds r6, #4
+00 DE       // 03fa: udf #0  @ halt

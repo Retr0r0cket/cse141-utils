@@ -1,4 +1,4 @@
-// From the golden model (tools/custom_expected.py), COUNT read as 0: the PCs don't
+// From the golden model (tools/testing/generate/generate_programs.py custom), COUNT read as 0: the PCs don't
 // depend on it.
 // Expected PC of each instruction the core runs, in order, and the halt last.
 pc=0000004c

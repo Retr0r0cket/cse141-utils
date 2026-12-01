@@ -1,1133 +1,1133 @@
 // CMP on every pair of edge values, the result and NZCV of each
 // 
-// Made by tools/gen_stress.py (just gen-stress); expected outputs from the
-// golden model, tools/thumb_iss.py. Results go to SRAM from 0x20000000.
+// Made by tools/testing/generate/generate_programs.py stress (just testing generate stress); expected outputs from the
+// golden model, tools/testing/model/golden_model.py. Results go to SRAM from 0x20000000.
 @00000000
-00 04 00 20  // .word 0x20000400  (SP at reset)
-51 00 00 00  // .word 0x00000051  (Reset)
-4D 00 00 00  // .word 0x0000004d  (vector 2)
-4D 00 00 00  // .word 0x0000004d  (vector 3)
-4D 00 00 00  // .word 0x0000004d  (vector 4)
-4D 00 00 00  // .word 0x0000004d  (vector 5)
-4D 00 00 00  // .word 0x0000004d  (vector 6)
-4D 00 00 00  // .word 0x0000004d  (vector 7)
-4D 00 00 00  // .word 0x0000004d  (vector 8)
-4D 00 00 00  // .word 0x0000004d  (vector 9)
-4D 00 00 00  // .word 0x0000004d  (vector 10)
-4D 00 00 00  // .word 0x0000004d  (vector 11)
-4D 00 00 00  // .word 0x0000004d  (vector 12)
-4D 00 00 00  // .word 0x0000004d  (vector 13)
-4D 00 00 00  // .word 0x0000004d  (vector 14)
-4D 00 00 00  // .word 0x0000004d  (vector 15)
-4D 00 00 00  // .word 0x0000004d  (vector 16)
-4D 00 00 00  // .word 0x0000004d  (vector 17)
-4D 00 00 00  // .word 0x0000004d  (vector 18)
-00 DE        // 004c: udf    #0   (every unexpected exception lands here)
-00 BF        // 004e: nop    (align)
-08 20        // 0050: movs   r0, #8
-80 46        // 0052: mov    r8, r0
-04 20        // 0054: movs   r0, #4
-81 46        // 0056: mov    r9, r0
-02 20        // 0058: movs   r0, #2
-82 46        // 005a: mov    r10, r0
-01 20        // 005c: movs   r0, #1
-83 46        // 005e: mov    r11, r0
-00 20        // 0060: movs   r0, #0
-84 46        // 0062: mov    r12, r0
-20 26        // 0064: movs   r6, #32
-36 02        // 0066: lsls   r6, r6, #8
-36 02        // 0068: lsls   r6, r6, #8
-36 02        // 006a: lsls   r6, r6, #8
-00 20        // 006c: movs   r0, #0
-00 21        // 006e: movs   r1, #0
-00 25        // 0070: movs   r5, #0
-01 2D        // 0072: cmp    r5, #1
-5A 22        // 0074: movs   r2, #90
-00 25        // 0076: movs   r5, #0
-01 2D        // 0078: cmp    r5, #1
-88 42        // 007a: cmp    r0, r1
-67 46        // 007c: mov    r7, r12
-00 D5        // 007e: bpl    f1
-47 44        // 0080: add    r7, r8
+00 04 00 20 // 0000: SP at reset
+51 00 00 00 // 0004: Reset
+4D 00 00 00 // 0008: vector 2
+4D 00 00 00 // 000c: vector 3
+4D 00 00 00 // 0010: vector 4
+4D 00 00 00 // 0014: vector 5
+4D 00 00 00 // 0018: vector 6
+4D 00 00 00 // 001c: vector 7
+4D 00 00 00 // 0020: vector 8
+4D 00 00 00 // 0024: vector 9
+4D 00 00 00 // 0028: vector 10
+4D 00 00 00 // 002c: vector 11
+4D 00 00 00 // 0030: vector 12
+4D 00 00 00 // 0034: vector 13
+4D 00 00 00 // 0038: vector 14
+4D 00 00 00 // 003c: vector 15
+4D 00 00 00 // 0040: vector 16
+4D 00 00 00 // 0044: vector 17
+4D 00 00 00 // 0048: vector 18
+00 DE       // 004c: udf #0  (every unexpected exception lands here)
+00 BF       // 004e: nop (align)
+08 20       // 0050: movs r0, #8
+80 46       // 0052: mov r8, r0
+04 20       // 0054: movs r0, #4
+81 46       // 0056: mov r9, r0
+02 20       // 0058: movs r0, #2
+82 46       // 005a: mov r10, r0
+01 20       // 005c: movs r0, #1
+83 46       // 005e: mov r11, r0
+00 20       // 0060: movs r0, #0
+84 46       // 0062: mov r12, r0
+20 26       // 0064: movs r6, #32
+36 02       // 0066: lsls r6, r6, #8
+36 02       // 0068: lsls r6, r6, #8
+36 02       // 006a: lsls r6, r6, #8
+00 20       // 006c: movs r0, #0
+00 21       // 006e: movs r1, #0
+00 25       // 0070: movs r5, #0
+01 2D       // 0072: cmp r5, #1
+5A 22       // 0074: movs r2, #90
+00 25       // 0076: movs r5, #0
+01 2D       // 0078: cmp r5, #1
+88 42       // 007a: cmp r0, r1
+67 46       // 007c: mov r7, r12
+00 D5       // 007e: bpl.n f1
+47 44       // 0080: .inst.n 0x4447  @ add r7, r8
 // f1:
-00 D1        // 0082: bne    f2
-4F 44        // 0084: add    r7, r9
+00 D1       // 0082: bne.n f2
+4F 44       // 0084: .inst.n 0x444f  @ add r7, r9
 // f2:
-00 D3        // 0086: bcc    f3
-57 44        // 0088: add    r7, r10
+00 D3       // 0086: bcc.n f3
+57 44       // 0088: .inst.n 0x4457  @ add r7, r10
 // f3:
-00 D7        // 008a: bvc    f4
-5F 44        // 008c: add    r7, r11
+00 D7       // 008a: bvc.n f4
+5F 44       // 008c: .inst.n 0x445f  @ add r7, r11
 // f4:
-37 60        // 008e: str    r7, [r6, #0]
-04 36        // 0090: adds   r6, #4
-32 60        // 0092: str    r2, [r6, #0]
-04 36        // 0094: adds   r6, #4
-00 20        // 0096: movs   r0, #0
-01 21        // 0098: movs   r1, #1
-00 25        // 009a: movs   r5, #0
-01 2D        // 009c: cmp    r5, #1
-5A 22        // 009e: movs   r2, #90
-00 25        // 00a0: movs   r5, #0
-01 2D        // 00a2: cmp    r5, #1
-88 42        // 00a4: cmp    r0, r1
-67 46        // 00a6: mov    r7, r12
-00 D5        // 00a8: bpl    f5
-47 44        // 00aa: add    r7, r8
+37 60       // 008e: str r7, [r6, #0]
+04 36       // 0090: .inst.n 0x3604  @ adds r6, #4
+32 60       // 0092: str r2, [r6, #0]
+04 36       // 0094: .inst.n 0x3604  @ adds r6, #4
+00 20       // 0096: movs r0, #0
+01 21       // 0098: movs r1, #1
+00 25       // 009a: movs r5, #0
+01 2D       // 009c: cmp r5, #1
+5A 22       // 009e: movs r2, #90
+00 25       // 00a0: movs r5, #0
+01 2D       // 00a2: cmp r5, #1
+88 42       // 00a4: cmp r0, r1
+67 46       // 00a6: mov r7, r12
+00 D5       // 00a8: bpl.n f5
+47 44       // 00aa: .inst.n 0x4447  @ add r7, r8
 // f5:
-00 D1        // 00ac: bne    f6
-4F 44        // 00ae: add    r7, r9
+00 D1       // 00ac: bne.n f6
+4F 44       // 00ae: .inst.n 0x444f  @ add r7, r9
 // f6:
-00 D3        // 00b0: bcc    f7
-57 44        // 00b2: add    r7, r10
+00 D3       // 00b0: bcc.n f7
+57 44       // 00b2: .inst.n 0x4457  @ add r7, r10
 // f7:
-00 D7        // 00b4: bvc    f8
-5F 44        // 00b6: add    r7, r11
+00 D7       // 00b4: bvc.n f8
+5F 44       // 00b6: .inst.n 0x445f  @ add r7, r11
 // f8:
-37 60        // 00b8: str    r7, [r6, #0]
-04 36        // 00ba: adds   r6, #4
-32 60        // 00bc: str    r2, [r6, #0]
-04 36        // 00be: adds   r6, #4
-00 20        // 00c0: movs   r0, #0
-7F 21        // 00c2: movs   r1, #127
-09 02        // 00c4: lsls   r1, r1, #8
-FF 31        // 00c6: adds   r1, #255
-09 02        // 00c8: lsls   r1, r1, #8
-FF 31        // 00ca: adds   r1, #255
-09 02        // 00cc: lsls   r1, r1, #8
-FF 31        // 00ce: adds   r1, #255
-00 25        // 00d0: movs   r5, #0
-01 2D        // 00d2: cmp    r5, #1
-5A 22        // 00d4: movs   r2, #90
-00 25        // 00d6: movs   r5, #0
-01 2D        // 00d8: cmp    r5, #1
-88 42        // 00da: cmp    r0, r1
-67 46        // 00dc: mov    r7, r12
-00 D5        // 00de: bpl    f9
-47 44        // 00e0: add    r7, r8
+37 60       // 00b8: str r7, [r6, #0]
+04 36       // 00ba: .inst.n 0x3604  @ adds r6, #4
+32 60       // 00bc: str r2, [r6, #0]
+04 36       // 00be: .inst.n 0x3604  @ adds r6, #4
+00 20       // 00c0: movs r0, #0
+7F 21       // 00c2: movs r1, #127
+09 02       // 00c4: lsls r1, r1, #8
+FF 31       // 00c6: .inst.n 0x31ff  @ adds r1, #255
+09 02       // 00c8: lsls r1, r1, #8
+FF 31       // 00ca: .inst.n 0x31ff  @ adds r1, #255
+09 02       // 00cc: lsls r1, r1, #8
+FF 31       // 00ce: .inst.n 0x31ff  @ adds r1, #255
+00 25       // 00d0: movs r5, #0
+01 2D       // 00d2: cmp r5, #1
+5A 22       // 00d4: movs r2, #90
+00 25       // 00d6: movs r5, #0
+01 2D       // 00d8: cmp r5, #1
+88 42       // 00da: cmp r0, r1
+67 46       // 00dc: mov r7, r12
+00 D5       // 00de: bpl.n f9
+47 44       // 00e0: .inst.n 0x4447  @ add r7, r8
 // f9:
-00 D1        // 00e2: bne    f10
-4F 44        // 00e4: add    r7, r9
+00 D1       // 00e2: bne.n f10
+4F 44       // 00e4: .inst.n 0x444f  @ add r7, r9
 // f10:
-00 D3        // 00e6: bcc    f11
-57 44        // 00e8: add    r7, r10
+00 D3       // 00e6: bcc.n f11
+57 44       // 00e8: .inst.n 0x4457  @ add r7, r10
 // f11:
-00 D7        // 00ea: bvc    f12
-5F 44        // 00ec: add    r7, r11
+00 D7       // 00ea: bvc.n f12
+5F 44       // 00ec: .inst.n 0x445f  @ add r7, r11
 // f12:
-37 60        // 00ee: str    r7, [r6, #0]
-04 36        // 00f0: adds   r6, #4
-32 60        // 00f2: str    r2, [r6, #0]
-04 36        // 00f4: adds   r6, #4
-00 20        // 00f6: movs   r0, #0
-80 21        // 00f8: movs   r1, #128
-09 02        // 00fa: lsls   r1, r1, #8
-09 02        // 00fc: lsls   r1, r1, #8
-09 02        // 00fe: lsls   r1, r1, #8
-00 25        // 0100: movs   r5, #0
-01 2D        // 0102: cmp    r5, #1
-5A 22        // 0104: movs   r2, #90
-00 25        // 0106: movs   r5, #0
-01 2D        // 0108: cmp    r5, #1
-88 42        // 010a: cmp    r0, r1
-67 46        // 010c: mov    r7, r12
-00 D5        // 010e: bpl    f13
-47 44        // 0110: add    r7, r8
+37 60       // 00ee: str r7, [r6, #0]
+04 36       // 00f0: .inst.n 0x3604  @ adds r6, #4
+32 60       // 00f2: str r2, [r6, #0]
+04 36       // 00f4: .inst.n 0x3604  @ adds r6, #4
+00 20       // 00f6: movs r0, #0
+80 21       // 00f8: movs r1, #128
+09 02       // 00fa: lsls r1, r1, #8
+09 02       // 00fc: lsls r1, r1, #8
+09 02       // 00fe: lsls r1, r1, #8
+00 25       // 0100: movs r5, #0
+01 2D       // 0102: cmp r5, #1
+5A 22       // 0104: movs r2, #90
+00 25       // 0106: movs r5, #0
+01 2D       // 0108: cmp r5, #1
+88 42       // 010a: cmp r0, r1
+67 46       // 010c: mov r7, r12
+00 D5       // 010e: bpl.n f13
+47 44       // 0110: .inst.n 0x4447  @ add r7, r8
 // f13:
-00 D1        // 0112: bne    f14
-4F 44        // 0114: add    r7, r9
+00 D1       // 0112: bne.n f14
+4F 44       // 0114: .inst.n 0x444f  @ add r7, r9
 // f14:
-00 D3        // 0116: bcc    f15
-57 44        // 0118: add    r7, r10
+00 D3       // 0116: bcc.n f15
+57 44       // 0118: .inst.n 0x4457  @ add r7, r10
 // f15:
-00 D7        // 011a: bvc    f16
-5F 44        // 011c: add    r7, r11
+00 D7       // 011a: bvc.n f16
+5F 44       // 011c: .inst.n 0x445f  @ add r7, r11
 // f16:
-37 60        // 011e: str    r7, [r6, #0]
-04 36        // 0120: adds   r6, #4
-32 60        // 0122: str    r2, [r6, #0]
-04 36        // 0124: adds   r6, #4
-00 20        // 0126: movs   r0, #0
-00 21        // 0128: movs   r1, #0
-C9 43        // 012a: mvns   r1, r1
-00 25        // 012c: movs   r5, #0
-01 2D        // 012e: cmp    r5, #1
-5A 22        // 0130: movs   r2, #90
-00 25        // 0132: movs   r5, #0
-01 2D        // 0134: cmp    r5, #1
-88 42        // 0136: cmp    r0, r1
-67 46        // 0138: mov    r7, r12
-00 D5        // 013a: bpl    f17
-47 44        // 013c: add    r7, r8
+37 60       // 011e: str r7, [r6, #0]
+04 36       // 0120: .inst.n 0x3604  @ adds r6, #4
+32 60       // 0122: str r2, [r6, #0]
+04 36       // 0124: .inst.n 0x3604  @ adds r6, #4
+00 20       // 0126: movs r0, #0
+00 21       // 0128: movs r1, #0
+C9 43       // 012a: mvns r1, r1
+00 25       // 012c: movs r5, #0
+01 2D       // 012e: cmp r5, #1
+5A 22       // 0130: movs r2, #90
+00 25       // 0132: movs r5, #0
+01 2D       // 0134: cmp r5, #1
+88 42       // 0136: cmp r0, r1
+67 46       // 0138: mov r7, r12
+00 D5       // 013a: bpl.n f17
+47 44       // 013c: .inst.n 0x4447  @ add r7, r8
 // f17:
-00 D1        // 013e: bne    f18
-4F 44        // 0140: add    r7, r9
+00 D1       // 013e: bne.n f18
+4F 44       // 0140: .inst.n 0x444f  @ add r7, r9
 // f18:
-00 D3        // 0142: bcc    f19
-57 44        // 0144: add    r7, r10
+00 D3       // 0142: bcc.n f19
+57 44       // 0144: .inst.n 0x4457  @ add r7, r10
 // f19:
-00 D7        // 0146: bvc    f20
-5F 44        // 0148: add    r7, r11
+00 D7       // 0146: bvc.n f20
+5F 44       // 0148: .inst.n 0x445f  @ add r7, r11
 // f20:
-37 60        // 014a: str    r7, [r6, #0]
-04 36        // 014c: adds   r6, #4
-32 60        // 014e: str    r2, [r6, #0]
-04 36        // 0150: adds   r6, #4
-00 20        // 0152: movs   r0, #0
-12 21        // 0154: movs   r1, #18
-09 02        // 0156: lsls   r1, r1, #8
-34 31        // 0158: adds   r1, #52
-09 02        // 015a: lsls   r1, r1, #8
-56 31        // 015c: adds   r1, #86
-09 02        // 015e: lsls   r1, r1, #8
-78 31        // 0160: adds   r1, #120
-00 25        // 0162: movs   r5, #0
-01 2D        // 0164: cmp    r5, #1
-5A 22        // 0166: movs   r2, #90
-00 25        // 0168: movs   r5, #0
-01 2D        // 016a: cmp    r5, #1
-88 42        // 016c: cmp    r0, r1
-67 46        // 016e: mov    r7, r12
-00 D5        // 0170: bpl    f21
-47 44        // 0172: add    r7, r8
+37 60       // 014a: str r7, [r6, #0]
+04 36       // 014c: .inst.n 0x3604  @ adds r6, #4
+32 60       // 014e: str r2, [r6, #0]
+04 36       // 0150: .inst.n 0x3604  @ adds r6, #4
+00 20       // 0152: movs r0, #0
+12 21       // 0154: movs r1, #18
+09 02       // 0156: lsls r1, r1, #8
+34 31       // 0158: .inst.n 0x3134  @ adds r1, #52
+09 02       // 015a: lsls r1, r1, #8
+56 31       // 015c: .inst.n 0x3156  @ adds r1, #86
+09 02       // 015e: lsls r1, r1, #8
+78 31       // 0160: .inst.n 0x3178  @ adds r1, #120
+00 25       // 0162: movs r5, #0
+01 2D       // 0164: cmp r5, #1
+5A 22       // 0166: movs r2, #90
+00 25       // 0168: movs r5, #0
+01 2D       // 016a: cmp r5, #1
+88 42       // 016c: cmp r0, r1
+67 46       // 016e: mov r7, r12
+00 D5       // 0170: bpl.n f21
+47 44       // 0172: .inst.n 0x4447  @ add r7, r8
 // f21:
-00 D1        // 0174: bne    f22
-4F 44        // 0176: add    r7, r9
+00 D1       // 0174: bne.n f22
+4F 44       // 0176: .inst.n 0x444f  @ add r7, r9
 // f22:
-00 D3        // 0178: bcc    f23
-57 44        // 017a: add    r7, r10
+00 D3       // 0178: bcc.n f23
+57 44       // 017a: .inst.n 0x4457  @ add r7, r10
 // f23:
-00 D7        // 017c: bvc    f24
-5F 44        // 017e: add    r7, r11
+00 D7       // 017c: bvc.n f24
+5F 44       // 017e: .inst.n 0x445f  @ add r7, r11
 // f24:
-37 60        // 0180: str    r7, [r6, #0]
-04 36        // 0182: adds   r6, #4
-32 60        // 0184: str    r2, [r6, #0]
-04 36        // 0186: adds   r6, #4
-01 20        // 0188: movs   r0, #1
-00 21        // 018a: movs   r1, #0
-00 25        // 018c: movs   r5, #0
-01 2D        // 018e: cmp    r5, #1
-5A 22        // 0190: movs   r2, #90
-00 25        // 0192: movs   r5, #0
-01 2D        // 0194: cmp    r5, #1
-88 42        // 0196: cmp    r0, r1
-67 46        // 0198: mov    r7, r12
-00 D5        // 019a: bpl    f25
-47 44        // 019c: add    r7, r8
+37 60       // 0180: str r7, [r6, #0]
+04 36       // 0182: .inst.n 0x3604  @ adds r6, #4
+32 60       // 0184: str r2, [r6, #0]
+04 36       // 0186: .inst.n 0x3604  @ adds r6, #4
+01 20       // 0188: movs r0, #1
+00 21       // 018a: movs r1, #0
+00 25       // 018c: movs r5, #0
+01 2D       // 018e: cmp r5, #1
+5A 22       // 0190: movs r2, #90
+00 25       // 0192: movs r5, #0
+01 2D       // 0194: cmp r5, #1
+88 42       // 0196: cmp r0, r1
+67 46       // 0198: mov r7, r12
+00 D5       // 019a: bpl.n f25
+47 44       // 019c: .inst.n 0x4447  @ add r7, r8
 // f25:
-00 D1        // 019e: bne    f26
-4F 44        // 01a0: add    r7, r9
+00 D1       // 019e: bne.n f26
+4F 44       // 01a0: .inst.n 0x444f  @ add r7, r9
 // f26:
-00 D3        // 01a2: bcc    f27
-57 44        // 01a4: add    r7, r10
+00 D3       // 01a2: bcc.n f27
+57 44       // 01a4: .inst.n 0x4457  @ add r7, r10
 // f27:
-00 D7        // 01a6: bvc    f28
-5F 44        // 01a8: add    r7, r11
+00 D7       // 01a6: bvc.n f28
+5F 44       // 01a8: .inst.n 0x445f  @ add r7, r11
 // f28:
-37 60        // 01aa: str    r7, [r6, #0]
-04 36        // 01ac: adds   r6, #4
-32 60        // 01ae: str    r2, [r6, #0]
-04 36        // 01b0: adds   r6, #4
-01 20        // 01b2: movs   r0, #1
-01 21        // 01b4: movs   r1, #1
-00 25        // 01b6: movs   r5, #0
-01 2D        // 01b8: cmp    r5, #1
-5A 22        // 01ba: movs   r2, #90
-00 25        // 01bc: movs   r5, #0
-01 2D        // 01be: cmp    r5, #1
-88 42        // 01c0: cmp    r0, r1
-67 46        // 01c2: mov    r7, r12
-00 D5        // 01c4: bpl    f29
-47 44        // 01c6: add    r7, r8
+37 60       // 01aa: str r7, [r6, #0]
+04 36       // 01ac: .inst.n 0x3604  @ adds r6, #4
+32 60       // 01ae: str r2, [r6, #0]
+04 36       // 01b0: .inst.n 0x3604  @ adds r6, #4
+01 20       // 01b2: movs r0, #1
+01 21       // 01b4: movs r1, #1
+00 25       // 01b6: movs r5, #0
+01 2D       // 01b8: cmp r5, #1
+5A 22       // 01ba: movs r2, #90
+00 25       // 01bc: movs r5, #0
+01 2D       // 01be: cmp r5, #1
+88 42       // 01c0: cmp r0, r1
+67 46       // 01c2: mov r7, r12
+00 D5       // 01c4: bpl.n f29
+47 44       // 01c6: .inst.n 0x4447  @ add r7, r8
 // f29:
-00 D1        // 01c8: bne    f30
-4F 44        // 01ca: add    r7, r9
+00 D1       // 01c8: bne.n f30
+4F 44       // 01ca: .inst.n 0x444f  @ add r7, r9
 // f30:
-00 D3        // 01cc: bcc    f31
-57 44        // 01ce: add    r7, r10
+00 D3       // 01cc: bcc.n f31
+57 44       // 01ce: .inst.n 0x4457  @ add r7, r10
 // f31:
-00 D7        // 01d0: bvc    f32
-5F 44        // 01d2: add    r7, r11
+00 D7       // 01d0: bvc.n f32
+5F 44       // 01d2: .inst.n 0x445f  @ add r7, r11
 // f32:
-37 60        // 01d4: str    r7, [r6, #0]
-04 36        // 01d6: adds   r6, #4
-32 60        // 01d8: str    r2, [r6, #0]
-04 36        // 01da: adds   r6, #4
-01 20        // 01dc: movs   r0, #1
-7F 21        // 01de: movs   r1, #127
-09 02        // 01e0: lsls   r1, r1, #8
-FF 31        // 01e2: adds   r1, #255
-09 02        // 01e4: lsls   r1, r1, #8
-FF 31        // 01e6: adds   r1, #255
-09 02        // 01e8: lsls   r1, r1, #8
-FF 31        // 01ea: adds   r1, #255
-00 25        // 01ec: movs   r5, #0
-01 2D        // 01ee: cmp    r5, #1
-5A 22        // 01f0: movs   r2, #90
-00 25        // 01f2: movs   r5, #0
-01 2D        // 01f4: cmp    r5, #1
-88 42        // 01f6: cmp    r0, r1
-67 46        // 01f8: mov    r7, r12
-00 D5        // 01fa: bpl    f33
-47 44        // 01fc: add    r7, r8
+37 60       // 01d4: str r7, [r6, #0]
+04 36       // 01d6: .inst.n 0x3604  @ adds r6, #4
+32 60       // 01d8: str r2, [r6, #0]
+04 36       // 01da: .inst.n 0x3604  @ adds r6, #4
+01 20       // 01dc: movs r0, #1
+7F 21       // 01de: movs r1, #127
+09 02       // 01e0: lsls r1, r1, #8
+FF 31       // 01e2: .inst.n 0x31ff  @ adds r1, #255
+09 02       // 01e4: lsls r1, r1, #8
+FF 31       // 01e6: .inst.n 0x31ff  @ adds r1, #255
+09 02       // 01e8: lsls r1, r1, #8
+FF 31       // 01ea: .inst.n 0x31ff  @ adds r1, #255
+00 25       // 01ec: movs r5, #0
+01 2D       // 01ee: cmp r5, #1
+5A 22       // 01f0: movs r2, #90
+00 25       // 01f2: movs r5, #0
+01 2D       // 01f4: cmp r5, #1
+88 42       // 01f6: cmp r0, r1
+67 46       // 01f8: mov r7, r12
+00 D5       // 01fa: bpl.n f33
+47 44       // 01fc: .inst.n 0x4447  @ add r7, r8
 // f33:
-00 D1        // 01fe: bne    f34
-4F 44        // 0200: add    r7, r9
+00 D1       // 01fe: bne.n f34
+4F 44       // 0200: .inst.n 0x444f  @ add r7, r9
 // f34:
-00 D3        // 0202: bcc    f35
-57 44        // 0204: add    r7, r10
+00 D3       // 0202: bcc.n f35
+57 44       // 0204: .inst.n 0x4457  @ add r7, r10
 // f35:
-00 D7        // 0206: bvc    f36
-5F 44        // 0208: add    r7, r11
+00 D7       // 0206: bvc.n f36
+5F 44       // 0208: .inst.n 0x445f  @ add r7, r11
 // f36:
-37 60        // 020a: str    r7, [r6, #0]
-04 36        // 020c: adds   r6, #4
-32 60        // 020e: str    r2, [r6, #0]
-04 36        // 0210: adds   r6, #4
-01 20        // 0212: movs   r0, #1
-80 21        // 0214: movs   r1, #128
-09 02        // 0216: lsls   r1, r1, #8
-09 02        // 0218: lsls   r1, r1, #8
-09 02        // 021a: lsls   r1, r1, #8
-00 25        // 021c: movs   r5, #0
-01 2D        // 021e: cmp    r5, #1
-5A 22        // 0220: movs   r2, #90
-00 25        // 0222: movs   r5, #0
-01 2D        // 0224: cmp    r5, #1
-88 42        // 0226: cmp    r0, r1
-67 46        // 0228: mov    r7, r12
-00 D5        // 022a: bpl    f37
-47 44        // 022c: add    r7, r8
+37 60       // 020a: str r7, [r6, #0]
+04 36       // 020c: .inst.n 0x3604  @ adds r6, #4
+32 60       // 020e: str r2, [r6, #0]
+04 36       // 0210: .inst.n 0x3604  @ adds r6, #4
+01 20       // 0212: movs r0, #1
+80 21       // 0214: movs r1, #128
+09 02       // 0216: lsls r1, r1, #8
+09 02       // 0218: lsls r1, r1, #8
+09 02       // 021a: lsls r1, r1, #8
+00 25       // 021c: movs r5, #0
+01 2D       // 021e: cmp r5, #1
+5A 22       // 0220: movs r2, #90
+00 25       // 0222: movs r5, #0
+01 2D       // 0224: cmp r5, #1
+88 42       // 0226: cmp r0, r1
+67 46       // 0228: mov r7, r12
+00 D5       // 022a: bpl.n f37
+47 44       // 022c: .inst.n 0x4447  @ add r7, r8
 // f37:
-00 D1        // 022e: bne    f38
-4F 44        // 0230: add    r7, r9
+00 D1       // 022e: bne.n f38
+4F 44       // 0230: .inst.n 0x444f  @ add r7, r9
 // f38:
-00 D3        // 0232: bcc    f39
-57 44        // 0234: add    r7, r10
+00 D3       // 0232: bcc.n f39
+57 44       // 0234: .inst.n 0x4457  @ add r7, r10
 // f39:
-00 D7        // 0236: bvc    f40
-5F 44        // 0238: add    r7, r11
+00 D7       // 0236: bvc.n f40
+5F 44       // 0238: .inst.n 0x445f  @ add r7, r11
 // f40:
-37 60        // 023a: str    r7, [r6, #0]
-04 36        // 023c: adds   r6, #4
-32 60        // 023e: str    r2, [r6, #0]
-04 36        // 0240: adds   r6, #4
-01 20        // 0242: movs   r0, #1
-00 21        // 0244: movs   r1, #0
-C9 43        // 0246: mvns   r1, r1
-00 25        // 0248: movs   r5, #0
-01 2D        // 024a: cmp    r5, #1
-5A 22        // 024c: movs   r2, #90
-00 25        // 024e: movs   r5, #0
-01 2D        // 0250: cmp    r5, #1
-88 42        // 0252: cmp    r0, r1
-67 46        // 0254: mov    r7, r12
-00 D5        // 0256: bpl    f41
-47 44        // 0258: add    r7, r8
+37 60       // 023a: str r7, [r6, #0]
+04 36       // 023c: .inst.n 0x3604  @ adds r6, #4
+32 60       // 023e: str r2, [r6, #0]
+04 36       // 0240: .inst.n 0x3604  @ adds r6, #4
+01 20       // 0242: movs r0, #1
+00 21       // 0244: movs r1, #0
+C9 43       // 0246: mvns r1, r1
+00 25       // 0248: movs r5, #0
+01 2D       // 024a: cmp r5, #1
+5A 22       // 024c: movs r2, #90
+00 25       // 024e: movs r5, #0
+01 2D       // 0250: cmp r5, #1
+88 42       // 0252: cmp r0, r1
+67 46       // 0254: mov r7, r12
+00 D5       // 0256: bpl.n f41
+47 44       // 0258: .inst.n 0x4447  @ add r7, r8
 // f41:
-00 D1        // 025a: bne    f42
-4F 44        // 025c: add    r7, r9
+00 D1       // 025a: bne.n f42
+4F 44       // 025c: .inst.n 0x444f  @ add r7, r9
 // f42:
-00 D3        // 025e: bcc    f43
-57 44        // 0260: add    r7, r10
+00 D3       // 025e: bcc.n f43
+57 44       // 0260: .inst.n 0x4457  @ add r7, r10
 // f43:
-00 D7        // 0262: bvc    f44
-5F 44        // 0264: add    r7, r11
+00 D7       // 0262: bvc.n f44
+5F 44       // 0264: .inst.n 0x445f  @ add r7, r11
 // f44:
-37 60        // 0266: str    r7, [r6, #0]
-04 36        // 0268: adds   r6, #4
-32 60        // 026a: str    r2, [r6, #0]
-04 36        // 026c: adds   r6, #4
-01 20        // 026e: movs   r0, #1
-12 21        // 0270: movs   r1, #18
-09 02        // 0272: lsls   r1, r1, #8
-34 31        // 0274: adds   r1, #52
-09 02        // 0276: lsls   r1, r1, #8
-56 31        // 0278: adds   r1, #86
-09 02        // 027a: lsls   r1, r1, #8
-78 31        // 027c: adds   r1, #120
-00 25        // 027e: movs   r5, #0
-01 2D        // 0280: cmp    r5, #1
-5A 22        // 0282: movs   r2, #90
-00 25        // 0284: movs   r5, #0
-01 2D        // 0286: cmp    r5, #1
-88 42        // 0288: cmp    r0, r1
-67 46        // 028a: mov    r7, r12
-00 D5        // 028c: bpl    f45
-47 44        // 028e: add    r7, r8
+37 60       // 0266: str r7, [r6, #0]
+04 36       // 0268: .inst.n 0x3604  @ adds r6, #4
+32 60       // 026a: str r2, [r6, #0]
+04 36       // 026c: .inst.n 0x3604  @ adds r6, #4
+01 20       // 026e: movs r0, #1
+12 21       // 0270: movs r1, #18
+09 02       // 0272: lsls r1, r1, #8
+34 31       // 0274: .inst.n 0x3134  @ adds r1, #52
+09 02       // 0276: lsls r1, r1, #8
+56 31       // 0278: .inst.n 0x3156  @ adds r1, #86
+09 02       // 027a: lsls r1, r1, #8
+78 31       // 027c: .inst.n 0x3178  @ adds r1, #120
+00 25       // 027e: movs r5, #0
+01 2D       // 0280: cmp r5, #1
+5A 22       // 0282: movs r2, #90
+00 25       // 0284: movs r5, #0
+01 2D       // 0286: cmp r5, #1
+88 42       // 0288: cmp r0, r1
+67 46       // 028a: mov r7, r12
+00 D5       // 028c: bpl.n f45
+47 44       // 028e: .inst.n 0x4447  @ add r7, r8
 // f45:
-00 D1        // 0290: bne    f46
-4F 44        // 0292: add    r7, r9
+00 D1       // 0290: bne.n f46
+4F 44       // 0292: .inst.n 0x444f  @ add r7, r9
 // f46:
-00 D3        // 0294: bcc    f47
-57 44        // 0296: add    r7, r10
+00 D3       // 0294: bcc.n f47
+57 44       // 0296: .inst.n 0x4457  @ add r7, r10
 // f47:
-00 D7        // 0298: bvc    f48
-5F 44        // 029a: add    r7, r11
+00 D7       // 0298: bvc.n f48
+5F 44       // 029a: .inst.n 0x445f  @ add r7, r11
 // f48:
-37 60        // 029c: str    r7, [r6, #0]
-04 36        // 029e: adds   r6, #4
-32 60        // 02a0: str    r2, [r6, #0]
-04 36        // 02a2: adds   r6, #4
-7F 20        // 02a4: movs   r0, #127
-00 02        // 02a6: lsls   r0, r0, #8
-FF 30        // 02a8: adds   r0, #255
-00 02        // 02aa: lsls   r0, r0, #8
-FF 30        // 02ac: adds   r0, #255
-00 02        // 02ae: lsls   r0, r0, #8
-FF 30        // 02b0: adds   r0, #255
-00 21        // 02b2: movs   r1, #0
-00 25        // 02b4: movs   r5, #0
-01 2D        // 02b6: cmp    r5, #1
-5A 22        // 02b8: movs   r2, #90
-00 25        // 02ba: movs   r5, #0
-01 2D        // 02bc: cmp    r5, #1
-88 42        // 02be: cmp    r0, r1
-67 46        // 02c0: mov    r7, r12
-00 D5        // 02c2: bpl    f49
-47 44        // 02c4: add    r7, r8
+37 60       // 029c: str r7, [r6, #0]
+04 36       // 029e: .inst.n 0x3604  @ adds r6, #4
+32 60       // 02a0: str r2, [r6, #0]
+04 36       // 02a2: .inst.n 0x3604  @ adds r6, #4
+7F 20       // 02a4: movs r0, #127
+00 02       // 02a6: lsls r0, r0, #8
+FF 30       // 02a8: .inst.n 0x30ff  @ adds r0, #255
+00 02       // 02aa: lsls r0, r0, #8
+FF 30       // 02ac: .inst.n 0x30ff  @ adds r0, #255
+00 02       // 02ae: lsls r0, r0, #8
+FF 30       // 02b0: .inst.n 0x30ff  @ adds r0, #255
+00 21       // 02b2: movs r1, #0
+00 25       // 02b4: movs r5, #0
+01 2D       // 02b6: cmp r5, #1
+5A 22       // 02b8: movs r2, #90
+00 25       // 02ba: movs r5, #0
+01 2D       // 02bc: cmp r5, #1
+88 42       // 02be: cmp r0, r1
+67 46       // 02c0: mov r7, r12
+00 D5       // 02c2: bpl.n f49
+47 44       // 02c4: .inst.n 0x4447  @ add r7, r8
 // f49:
-00 D1        // 02c6: bne    f50
-4F 44        // 02c8: add    r7, r9
+00 D1       // 02c6: bne.n f50
+4F 44       // 02c8: .inst.n 0x444f  @ add r7, r9
 // f50:
-00 D3        // 02ca: bcc    f51
-57 44        // 02cc: add    r7, r10
+00 D3       // 02ca: bcc.n f51
+57 44       // 02cc: .inst.n 0x4457  @ add r7, r10
 // f51:
-00 D7        // 02ce: bvc    f52
-5F 44        // 02d0: add    r7, r11
+00 D7       // 02ce: bvc.n f52
+5F 44       // 02d0: .inst.n 0x445f  @ add r7, r11
 // f52:
-37 60        // 02d2: str    r7, [r6, #0]
-04 36        // 02d4: adds   r6, #4
-32 60        // 02d6: str    r2, [r6, #0]
-04 36        // 02d8: adds   r6, #4
-7F 20        // 02da: movs   r0, #127
-00 02        // 02dc: lsls   r0, r0, #8
-FF 30        // 02de: adds   r0, #255
-00 02        // 02e0: lsls   r0, r0, #8
-FF 30        // 02e2: adds   r0, #255
-00 02        // 02e4: lsls   r0, r0, #8
-FF 30        // 02e6: adds   r0, #255
-01 21        // 02e8: movs   r1, #1
-00 25        // 02ea: movs   r5, #0
-01 2D        // 02ec: cmp    r5, #1
-5A 22        // 02ee: movs   r2, #90
-00 25        // 02f0: movs   r5, #0
-01 2D        // 02f2: cmp    r5, #1
-88 42        // 02f4: cmp    r0, r1
-67 46        // 02f6: mov    r7, r12
-00 D5        // 02f8: bpl    f53
-47 44        // 02fa: add    r7, r8
+37 60       // 02d2: str r7, [r6, #0]
+04 36       // 02d4: .inst.n 0x3604  @ adds r6, #4
+32 60       // 02d6: str r2, [r6, #0]
+04 36       // 02d8: .inst.n 0x3604  @ adds r6, #4
+7F 20       // 02da: movs r0, #127
+00 02       // 02dc: lsls r0, r0, #8
+FF 30       // 02de: .inst.n 0x30ff  @ adds r0, #255
+00 02       // 02e0: lsls r0, r0, #8
+FF 30       // 02e2: .inst.n 0x30ff  @ adds r0, #255
+00 02       // 02e4: lsls r0, r0, #8
+FF 30       // 02e6: .inst.n 0x30ff  @ adds r0, #255
+01 21       // 02e8: movs r1, #1
+00 25       // 02ea: movs r5, #0
+01 2D       // 02ec: cmp r5, #1
+5A 22       // 02ee: movs r2, #90
+00 25       // 02f0: movs r5, #0
+01 2D       // 02f2: cmp r5, #1
+88 42       // 02f4: cmp r0, r1
+67 46       // 02f6: mov r7, r12
+00 D5       // 02f8: bpl.n f53
+47 44       // 02fa: .inst.n 0x4447  @ add r7, r8
 // f53:
-00 D1        // 02fc: bne    f54
-4F 44        // 02fe: add    r7, r9
+00 D1       // 02fc: bne.n f54
+4F 44       // 02fe: .inst.n 0x444f  @ add r7, r9
 // f54:
-00 D3        // 0300: bcc    f55
-57 44        // 0302: add    r7, r10
+00 D3       // 0300: bcc.n f55
+57 44       // 0302: .inst.n 0x4457  @ add r7, r10
 // f55:
-00 D7        // 0304: bvc    f56
-5F 44        // 0306: add    r7, r11
+00 D7       // 0304: bvc.n f56
+5F 44       // 0306: .inst.n 0x445f  @ add r7, r11
 // f56:
-37 60        // 0308: str    r7, [r6, #0]
-04 36        // 030a: adds   r6, #4
-32 60        // 030c: str    r2, [r6, #0]
-04 36        // 030e: adds   r6, #4
-7F 20        // 0310: movs   r0, #127
-00 02        // 0312: lsls   r0, r0, #8
-FF 30        // 0314: adds   r0, #255
-00 02        // 0316: lsls   r0, r0, #8
-FF 30        // 0318: adds   r0, #255
-00 02        // 031a: lsls   r0, r0, #8
-FF 30        // 031c: adds   r0, #255
-7F 21        // 031e: movs   r1, #127
-09 02        // 0320: lsls   r1, r1, #8
-FF 31        // 0322: adds   r1, #255
-09 02        // 0324: lsls   r1, r1, #8
-FF 31        // 0326: adds   r1, #255
-09 02        // 0328: lsls   r1, r1, #8
-FF 31        // 032a: adds   r1, #255
-00 25        // 032c: movs   r5, #0
-01 2D        // 032e: cmp    r5, #1
-5A 22        // 0330: movs   r2, #90
-00 25        // 0332: movs   r5, #0
-01 2D        // 0334: cmp    r5, #1
-88 42        // 0336: cmp    r0, r1
-67 46        // 0338: mov    r7, r12
-00 D5        // 033a: bpl    f57
-47 44        // 033c: add    r7, r8
+37 60       // 0308: str r7, [r6, #0]
+04 36       // 030a: .inst.n 0x3604  @ adds r6, #4
+32 60       // 030c: str r2, [r6, #0]
+04 36       // 030e: .inst.n 0x3604  @ adds r6, #4
+7F 20       // 0310: movs r0, #127
+00 02       // 0312: lsls r0, r0, #8
+FF 30       // 0314: .inst.n 0x30ff  @ adds r0, #255
+00 02       // 0316: lsls r0, r0, #8
+FF 30       // 0318: .inst.n 0x30ff  @ adds r0, #255
+00 02       // 031a: lsls r0, r0, #8
+FF 30       // 031c: .inst.n 0x30ff  @ adds r0, #255
+7F 21       // 031e: movs r1, #127
+09 02       // 0320: lsls r1, r1, #8
+FF 31       // 0322: .inst.n 0x31ff  @ adds r1, #255
+09 02       // 0324: lsls r1, r1, #8
+FF 31       // 0326: .inst.n 0x31ff  @ adds r1, #255
+09 02       // 0328: lsls r1, r1, #8
+FF 31       // 032a: .inst.n 0x31ff  @ adds r1, #255
+00 25       // 032c: movs r5, #0
+01 2D       // 032e: cmp r5, #1
+5A 22       // 0330: movs r2, #90
+00 25       // 0332: movs r5, #0
+01 2D       // 0334: cmp r5, #1
+88 42       // 0336: cmp r0, r1
+67 46       // 0338: mov r7, r12
+00 D5       // 033a: bpl.n f57
+47 44       // 033c: .inst.n 0x4447  @ add r7, r8
 // f57:
-00 D1        // 033e: bne    f58
-4F 44        // 0340: add    r7, r9
+00 D1       // 033e: bne.n f58
+4F 44       // 0340: .inst.n 0x444f  @ add r7, r9
 // f58:
-00 D3        // 0342: bcc    f59
-57 44        // 0344: add    r7, r10
+00 D3       // 0342: bcc.n f59
+57 44       // 0344: .inst.n 0x4457  @ add r7, r10
 // f59:
-00 D7        // 0346: bvc    f60
-5F 44        // 0348: add    r7, r11
+00 D7       // 0346: bvc.n f60
+5F 44       // 0348: .inst.n 0x445f  @ add r7, r11
 // f60:
-37 60        // 034a: str    r7, [r6, #0]
-04 36        // 034c: adds   r6, #4
-32 60        // 034e: str    r2, [r6, #0]
-04 36        // 0350: adds   r6, #4
-7F 20        // 0352: movs   r0, #127
-00 02        // 0354: lsls   r0, r0, #8
-FF 30        // 0356: adds   r0, #255
-00 02        // 0358: lsls   r0, r0, #8
-FF 30        // 035a: adds   r0, #255
-00 02        // 035c: lsls   r0, r0, #8
-FF 30        // 035e: adds   r0, #255
-80 21        // 0360: movs   r1, #128
-09 02        // 0362: lsls   r1, r1, #8
-09 02        // 0364: lsls   r1, r1, #8
-09 02        // 0366: lsls   r1, r1, #8
-00 25        // 0368: movs   r5, #0
-01 2D        // 036a: cmp    r5, #1
-5A 22        // 036c: movs   r2, #90
-00 25        // 036e: movs   r5, #0
-01 2D        // 0370: cmp    r5, #1
-88 42        // 0372: cmp    r0, r1
-67 46        // 0374: mov    r7, r12
-00 D5        // 0376: bpl    f61
-47 44        // 0378: add    r7, r8
+37 60       // 034a: str r7, [r6, #0]
+04 36       // 034c: .inst.n 0x3604  @ adds r6, #4
+32 60       // 034e: str r2, [r6, #0]
+04 36       // 0350: .inst.n 0x3604  @ adds r6, #4
+7F 20       // 0352: movs r0, #127
+00 02       // 0354: lsls r0, r0, #8
+FF 30       // 0356: .inst.n 0x30ff  @ adds r0, #255
+00 02       // 0358: lsls r0, r0, #8
+FF 30       // 035a: .inst.n 0x30ff  @ adds r0, #255
+00 02       // 035c: lsls r0, r0, #8
+FF 30       // 035e: .inst.n 0x30ff  @ adds r0, #255
+80 21       // 0360: movs r1, #128
+09 02       // 0362: lsls r1, r1, #8
+09 02       // 0364: lsls r1, r1, #8
+09 02       // 0366: lsls r1, r1, #8
+00 25       // 0368: movs r5, #0
+01 2D       // 036a: cmp r5, #1
+5A 22       // 036c: movs r2, #90
+00 25       // 036e: movs r5, #0
+01 2D       // 0370: cmp r5, #1
+88 42       // 0372: cmp r0, r1
+67 46       // 0374: mov r7, r12
+00 D5       // 0376: bpl.n f61
+47 44       // 0378: .inst.n 0x4447  @ add r7, r8
 // f61:
-00 D1        // 037a: bne    f62
-4F 44        // 037c: add    r7, r9
+00 D1       // 037a: bne.n f62
+4F 44       // 037c: .inst.n 0x444f  @ add r7, r9
 // f62:
-00 D3        // 037e: bcc    f63
-57 44        // 0380: add    r7, r10
+00 D3       // 037e: bcc.n f63
+57 44       // 0380: .inst.n 0x4457  @ add r7, r10
 // f63:
-00 D7        // 0382: bvc    f64
-5F 44        // 0384: add    r7, r11
+00 D7       // 0382: bvc.n f64
+5F 44       // 0384: .inst.n 0x445f  @ add r7, r11
 // f64:
-37 60        // 0386: str    r7, [r6, #0]
-04 36        // 0388: adds   r6, #4
-32 60        // 038a: str    r2, [r6, #0]
-04 36        // 038c: adds   r6, #4
-7F 20        // 038e: movs   r0, #127
-00 02        // 0390: lsls   r0, r0, #8
-FF 30        // 0392: adds   r0, #255
-00 02        // 0394: lsls   r0, r0, #8
-FF 30        // 0396: adds   r0, #255
-00 02        // 0398: lsls   r0, r0, #8
-FF 30        // 039a: adds   r0, #255
-00 21        // 039c: movs   r1, #0
-C9 43        // 039e: mvns   r1, r1
-00 25        // 03a0: movs   r5, #0
-01 2D        // 03a2: cmp    r5, #1
-5A 22        // 03a4: movs   r2, #90
-00 25        // 03a6: movs   r5, #0
-01 2D        // 03a8: cmp    r5, #1
-88 42        // 03aa: cmp    r0, r1
-67 46        // 03ac: mov    r7, r12
-00 D5        // 03ae: bpl    f65
-47 44        // 03b0: add    r7, r8
+37 60       // 0386: str r7, [r6, #0]
+04 36       // 0388: .inst.n 0x3604  @ adds r6, #4
+32 60       // 038a: str r2, [r6, #0]
+04 36       // 038c: .inst.n 0x3604  @ adds r6, #4
+7F 20       // 038e: movs r0, #127
+00 02       // 0390: lsls r0, r0, #8
+FF 30       // 0392: .inst.n 0x30ff  @ adds r0, #255
+00 02       // 0394: lsls r0, r0, #8
+FF 30       // 0396: .inst.n 0x30ff  @ adds r0, #255
+00 02       // 0398: lsls r0, r0, #8
+FF 30       // 039a: .inst.n 0x30ff  @ adds r0, #255
+00 21       // 039c: movs r1, #0
+C9 43       // 039e: mvns r1, r1
+00 25       // 03a0: movs r5, #0
+01 2D       // 03a2: cmp r5, #1
+5A 22       // 03a4: movs r2, #90
+00 25       // 03a6: movs r5, #0
+01 2D       // 03a8: cmp r5, #1
+88 42       // 03aa: cmp r0, r1
+67 46       // 03ac: mov r7, r12
+00 D5       // 03ae: bpl.n f65
+47 44       // 03b0: .inst.n 0x4447  @ add r7, r8
 // f65:
-00 D1        // 03b2: bne    f66
-4F 44        // 03b4: add    r7, r9
+00 D1       // 03b2: bne.n f66
+4F 44       // 03b4: .inst.n 0x444f  @ add r7, r9
 // f66:
-00 D3        // 03b6: bcc    f67
-57 44        // 03b8: add    r7, r10
+00 D3       // 03b6: bcc.n f67
+57 44       // 03b8: .inst.n 0x4457  @ add r7, r10
 // f67:
-00 D7        // 03ba: bvc    f68
-5F 44        // 03bc: add    r7, r11
+00 D7       // 03ba: bvc.n f68
+5F 44       // 03bc: .inst.n 0x445f  @ add r7, r11
 // f68:
-37 60        // 03be: str    r7, [r6, #0]
-04 36        // 03c0: adds   r6, #4
-32 60        // 03c2: str    r2, [r6, #0]
-04 36        // 03c4: adds   r6, #4
-7F 20        // 03c6: movs   r0, #127
-00 02        // 03c8: lsls   r0, r0, #8
-FF 30        // 03ca: adds   r0, #255
-00 02        // 03cc: lsls   r0, r0, #8
-FF 30        // 03ce: adds   r0, #255
-00 02        // 03d0: lsls   r0, r0, #8
-FF 30        // 03d2: adds   r0, #255
-12 21        // 03d4: movs   r1, #18
-09 02        // 03d6: lsls   r1, r1, #8
-34 31        // 03d8: adds   r1, #52
-09 02        // 03da: lsls   r1, r1, #8
-56 31        // 03dc: adds   r1, #86
-09 02        // 03de: lsls   r1, r1, #8
-78 31        // 03e0: adds   r1, #120
-00 25        // 03e2: movs   r5, #0
-01 2D        // 03e4: cmp    r5, #1
-5A 22        // 03e6: movs   r2, #90
-00 25        // 03e8: movs   r5, #0
-01 2D        // 03ea: cmp    r5, #1
-88 42        // 03ec: cmp    r0, r1
-67 46        // 03ee: mov    r7, r12
-00 D5        // 03f0: bpl    f69
-47 44        // 03f2: add    r7, r8
+37 60       // 03be: str r7, [r6, #0]
+04 36       // 03c0: .inst.n 0x3604  @ adds r6, #4
+32 60       // 03c2: str r2, [r6, #0]
+04 36       // 03c4: .inst.n 0x3604  @ adds r6, #4
+7F 20       // 03c6: movs r0, #127
+00 02       // 03c8: lsls r0, r0, #8
+FF 30       // 03ca: .inst.n 0x30ff  @ adds r0, #255
+00 02       // 03cc: lsls r0, r0, #8
+FF 30       // 03ce: .inst.n 0x30ff  @ adds r0, #255
+00 02       // 03d0: lsls r0, r0, #8
+FF 30       // 03d2: .inst.n 0x30ff  @ adds r0, #255
+12 21       // 03d4: movs r1, #18
+09 02       // 03d6: lsls r1, r1, #8
+34 31       // 03d8: .inst.n 0x3134  @ adds r1, #52
+09 02       // 03da: lsls r1, r1, #8
+56 31       // 03dc: .inst.n 0x3156  @ adds r1, #86
+09 02       // 03de: lsls r1, r1, #8
+78 31       // 03e0: .inst.n 0x3178  @ adds r1, #120
+00 25       // 03e2: movs r5, #0
+01 2D       // 03e4: cmp r5, #1
+5A 22       // 03e6: movs r2, #90
+00 25       // 03e8: movs r5, #0
+01 2D       // 03ea: cmp r5, #1
+88 42       // 03ec: cmp r0, r1
+67 46       // 03ee: mov r7, r12
+00 D5       // 03f0: bpl.n f69
+47 44       // 03f2: .inst.n 0x4447  @ add r7, r8
 // f69:
-00 D1        // 03f4: bne    f70
-4F 44        // 03f6: add    r7, r9
+00 D1       // 03f4: bne.n f70
+4F 44       // 03f6: .inst.n 0x444f  @ add r7, r9
 // f70:
-00 D3        // 03f8: bcc    f71
-57 44        // 03fa: add    r7, r10
+00 D3       // 03f8: bcc.n f71
+57 44       // 03fa: .inst.n 0x4457  @ add r7, r10
 // f71:
-00 D7        // 03fc: bvc    f72
-5F 44        // 03fe: add    r7, r11
+00 D7       // 03fc: bvc.n f72
+5F 44       // 03fe: .inst.n 0x445f  @ add r7, r11
 // f72:
-37 60        // 0400: str    r7, [r6, #0]
-04 36        // 0402: adds   r6, #4
-32 60        // 0404: str    r2, [r6, #0]
-04 36        // 0406: adds   r6, #4
-80 20        // 0408: movs   r0, #128
-00 02        // 040a: lsls   r0, r0, #8
-00 02        // 040c: lsls   r0, r0, #8
-00 02        // 040e: lsls   r0, r0, #8
-00 21        // 0410: movs   r1, #0
-00 25        // 0412: movs   r5, #0
-01 2D        // 0414: cmp    r5, #1
-5A 22        // 0416: movs   r2, #90
-00 25        // 0418: movs   r5, #0
-01 2D        // 041a: cmp    r5, #1
-88 42        // 041c: cmp    r0, r1
-67 46        // 041e: mov    r7, r12
-00 D5        // 0420: bpl    f73
-47 44        // 0422: add    r7, r8
+37 60       // 0400: str r7, [r6, #0]
+04 36       // 0402: .inst.n 0x3604  @ adds r6, #4
+32 60       // 0404: str r2, [r6, #0]
+04 36       // 0406: .inst.n 0x3604  @ adds r6, #4
+80 20       // 0408: movs r0, #128
+00 02       // 040a: lsls r0, r0, #8
+00 02       // 040c: lsls r0, r0, #8
+00 02       // 040e: lsls r0, r0, #8
+00 21       // 0410: movs r1, #0
+00 25       // 0412: movs r5, #0
+01 2D       // 0414: cmp r5, #1
+5A 22       // 0416: movs r2, #90
+00 25       // 0418: movs r5, #0
+01 2D       // 041a: cmp r5, #1
+88 42       // 041c: cmp r0, r1
+67 46       // 041e: mov r7, r12
+00 D5       // 0420: bpl.n f73
+47 44       // 0422: .inst.n 0x4447  @ add r7, r8
 // f73:
-00 D1        // 0424: bne    f74
-4F 44        // 0426: add    r7, r9
+00 D1       // 0424: bne.n f74
+4F 44       // 0426: .inst.n 0x444f  @ add r7, r9
 // f74:
-00 D3        // 0428: bcc    f75
-57 44        // 042a: add    r7, r10
+00 D3       // 0428: bcc.n f75
+57 44       // 042a: .inst.n 0x4457  @ add r7, r10
 // f75:
-00 D7        // 042c: bvc    f76
-5F 44        // 042e: add    r7, r11
+00 D7       // 042c: bvc.n f76
+5F 44       // 042e: .inst.n 0x445f  @ add r7, r11
 // f76:
-37 60        // 0430: str    r7, [r6, #0]
-04 36        // 0432: adds   r6, #4
-32 60        // 0434: str    r2, [r6, #0]
-04 36        // 0436: adds   r6, #4
-80 20        // 0438: movs   r0, #128
-00 02        // 043a: lsls   r0, r0, #8
-00 02        // 043c: lsls   r0, r0, #8
-00 02        // 043e: lsls   r0, r0, #8
-01 21        // 0440: movs   r1, #1
-00 25        // 0442: movs   r5, #0
-01 2D        // 0444: cmp    r5, #1
-5A 22        // 0446: movs   r2, #90
-00 25        // 0448: movs   r5, #0
-01 2D        // 044a: cmp    r5, #1
-88 42        // 044c: cmp    r0, r1
-67 46        // 044e: mov    r7, r12
-00 D5        // 0450: bpl    f77
-47 44        // 0452: add    r7, r8
+37 60       // 0430: str r7, [r6, #0]
+04 36       // 0432: .inst.n 0x3604  @ adds r6, #4
+32 60       // 0434: str r2, [r6, #0]
+04 36       // 0436: .inst.n 0x3604  @ adds r6, #4
+80 20       // 0438: movs r0, #128
+00 02       // 043a: lsls r0, r0, #8
+00 02       // 043c: lsls r0, r0, #8
+00 02       // 043e: lsls r0, r0, #8
+01 21       // 0440: movs r1, #1
+00 25       // 0442: movs r5, #0
+01 2D       // 0444: cmp r5, #1
+5A 22       // 0446: movs r2, #90
+00 25       // 0448: movs r5, #0
+01 2D       // 044a: cmp r5, #1
+88 42       // 044c: cmp r0, r1
+67 46       // 044e: mov r7, r12
+00 D5       // 0450: bpl.n f77
+47 44       // 0452: .inst.n 0x4447  @ add r7, r8
 // f77:
-00 D1        // 0454: bne    f78
-4F 44        // 0456: add    r7, r9
+00 D1       // 0454: bne.n f78
+4F 44       // 0456: .inst.n 0x444f  @ add r7, r9
 // f78:
-00 D3        // 0458: bcc    f79
-57 44        // 045a: add    r7, r10
+00 D3       // 0458: bcc.n f79
+57 44       // 045a: .inst.n 0x4457  @ add r7, r10
 // f79:
-00 D7        // 045c: bvc    f80
-5F 44        // 045e: add    r7, r11
+00 D7       // 045c: bvc.n f80
+5F 44       // 045e: .inst.n 0x445f  @ add r7, r11
 // f80:
-37 60        // 0460: str    r7, [r6, #0]
-04 36        // 0462: adds   r6, #4
-32 60        // 0464: str    r2, [r6, #0]
-04 36        // 0466: adds   r6, #4
-80 20        // 0468: movs   r0, #128
-00 02        // 046a: lsls   r0, r0, #8
-00 02        // 046c: lsls   r0, r0, #8
-00 02        // 046e: lsls   r0, r0, #8
-7F 21        // 0470: movs   r1, #127
-09 02        // 0472: lsls   r1, r1, #8
-FF 31        // 0474: adds   r1, #255
-09 02        // 0476: lsls   r1, r1, #8
-FF 31        // 0478: adds   r1, #255
-09 02        // 047a: lsls   r1, r1, #8
-FF 31        // 047c: adds   r1, #255
-00 25        // 047e: movs   r5, #0
-01 2D        // 0480: cmp    r5, #1
-5A 22        // 0482: movs   r2, #90
-00 25        // 0484: movs   r5, #0
-01 2D        // 0486: cmp    r5, #1
-88 42        // 0488: cmp    r0, r1
-67 46        // 048a: mov    r7, r12
-00 D5        // 048c: bpl    f81
-47 44        // 048e: add    r7, r8
+37 60       // 0460: str r7, [r6, #0]
+04 36       // 0462: .inst.n 0x3604  @ adds r6, #4
+32 60       // 0464: str r2, [r6, #0]
+04 36       // 0466: .inst.n 0x3604  @ adds r6, #4
+80 20       // 0468: movs r0, #128
+00 02       // 046a: lsls r0, r0, #8
+00 02       // 046c: lsls r0, r0, #8
+00 02       // 046e: lsls r0, r0, #8
+7F 21       // 0470: movs r1, #127
+09 02       // 0472: lsls r1, r1, #8
+FF 31       // 0474: .inst.n 0x31ff  @ adds r1, #255
+09 02       // 0476: lsls r1, r1, #8
+FF 31       // 0478: .inst.n 0x31ff  @ adds r1, #255
+09 02       // 047a: lsls r1, r1, #8
+FF 31       // 047c: .inst.n 0x31ff  @ adds r1, #255
+00 25       // 047e: movs r5, #0
+01 2D       // 0480: cmp r5, #1
+5A 22       // 0482: movs r2, #90
+00 25       // 0484: movs r5, #0
+01 2D       // 0486: cmp r5, #1
+88 42       // 0488: cmp r0, r1
+67 46       // 048a: mov r7, r12
+00 D5       // 048c: bpl.n f81
+47 44       // 048e: .inst.n 0x4447  @ add r7, r8
 // f81:
-00 D1        // 0490: bne    f82
-4F 44        // 0492: add    r7, r9
+00 D1       // 0490: bne.n f82
+4F 44       // 0492: .inst.n 0x444f  @ add r7, r9
 // f82:
-00 D3        // 0494: bcc    f83
-57 44        // 0496: add    r7, r10
+00 D3       // 0494: bcc.n f83
+57 44       // 0496: .inst.n 0x4457  @ add r7, r10
 // f83:
-00 D7        // 0498: bvc    f84
-5F 44        // 049a: add    r7, r11
+00 D7       // 0498: bvc.n f84
+5F 44       // 049a: .inst.n 0x445f  @ add r7, r11
 // f84:
-37 60        // 049c: str    r7, [r6, #0]
-04 36        // 049e: adds   r6, #4
-32 60        // 04a0: str    r2, [r6, #0]
-04 36        // 04a2: adds   r6, #4
-80 20        // 04a4: movs   r0, #128
-00 02        // 04a6: lsls   r0, r0, #8
-00 02        // 04a8: lsls   r0, r0, #8
-00 02        // 04aa: lsls   r0, r0, #8
-80 21        // 04ac: movs   r1, #128
-09 02        // 04ae: lsls   r1, r1, #8
-09 02        // 04b0: lsls   r1, r1, #8
-09 02        // 04b2: lsls   r1, r1, #8
-00 25        // 04b4: movs   r5, #0
-01 2D        // 04b6: cmp    r5, #1
-5A 22        // 04b8: movs   r2, #90
-00 25        // 04ba: movs   r5, #0
-01 2D        // 04bc: cmp    r5, #1
-88 42        // 04be: cmp    r0, r1
-67 46        // 04c0: mov    r7, r12
-00 D5        // 04c2: bpl    f85
-47 44        // 04c4: add    r7, r8
+37 60       // 049c: str r7, [r6, #0]
+04 36       // 049e: .inst.n 0x3604  @ adds r6, #4
+32 60       // 04a0: str r2, [r6, #0]
+04 36       // 04a2: .inst.n 0x3604  @ adds r6, #4
+80 20       // 04a4: movs r0, #128
+00 02       // 04a6: lsls r0, r0, #8
+00 02       // 04a8: lsls r0, r0, #8
+00 02       // 04aa: lsls r0, r0, #8
+80 21       // 04ac: movs r1, #128
+09 02       // 04ae: lsls r1, r1, #8
+09 02       // 04b0: lsls r1, r1, #8
+09 02       // 04b2: lsls r1, r1, #8
+00 25       // 04b4: movs r5, #0
+01 2D       // 04b6: cmp r5, #1
+5A 22       // 04b8: movs r2, #90
+00 25       // 04ba: movs r5, #0
+01 2D       // 04bc: cmp r5, #1
+88 42       // 04be: cmp r0, r1
+67 46       // 04c0: mov r7, r12
+00 D5       // 04c2: bpl.n f85
+47 44       // 04c4: .inst.n 0x4447  @ add r7, r8
 // f85:
-00 D1        // 04c6: bne    f86
-4F 44        // 04c8: add    r7, r9
+00 D1       // 04c6: bne.n f86
+4F 44       // 04c8: .inst.n 0x444f  @ add r7, r9
 // f86:
-00 D3        // 04ca: bcc    f87
-57 44        // 04cc: add    r7, r10
+00 D3       // 04ca: bcc.n f87
+57 44       // 04cc: .inst.n 0x4457  @ add r7, r10
 // f87:
-00 D7        // 04ce: bvc    f88
-5F 44        // 04d0: add    r7, r11
+00 D7       // 04ce: bvc.n f88
+5F 44       // 04d0: .inst.n 0x445f  @ add r7, r11
 // f88:
-37 60        // 04d2: str    r7, [r6, #0]
-04 36        // 04d4: adds   r6, #4
-32 60        // 04d6: str    r2, [r6, #0]
-04 36        // 04d8: adds   r6, #4
-80 20        // 04da: movs   r0, #128
-00 02        // 04dc: lsls   r0, r0, #8
-00 02        // 04de: lsls   r0, r0, #8
-00 02        // 04e0: lsls   r0, r0, #8
-00 21        // 04e2: movs   r1, #0
-C9 43        // 04e4: mvns   r1, r1
-00 25        // 04e6: movs   r5, #0
-01 2D        // 04e8: cmp    r5, #1
-5A 22        // 04ea: movs   r2, #90
-00 25        // 04ec: movs   r5, #0
-01 2D        // 04ee: cmp    r5, #1
-88 42        // 04f0: cmp    r0, r1
-67 46        // 04f2: mov    r7, r12
-00 D5        // 04f4: bpl    f89
-47 44        // 04f6: add    r7, r8
+37 60       // 04d2: str r7, [r6, #0]
+04 36       // 04d4: .inst.n 0x3604  @ adds r6, #4
+32 60       // 04d6: str r2, [r6, #0]
+04 36       // 04d8: .inst.n 0x3604  @ adds r6, #4
+80 20       // 04da: movs r0, #128
+00 02       // 04dc: lsls r0, r0, #8
+00 02       // 04de: lsls r0, r0, #8
+00 02       // 04e0: lsls r0, r0, #8
+00 21       // 04e2: movs r1, #0
+C9 43       // 04e4: mvns r1, r1
+00 25       // 04e6: movs r5, #0
+01 2D       // 04e8: cmp r5, #1
+5A 22       // 04ea: movs r2, #90
+00 25       // 04ec: movs r5, #0
+01 2D       // 04ee: cmp r5, #1
+88 42       // 04f0: cmp r0, r1
+67 46       // 04f2: mov r7, r12
+00 D5       // 04f4: bpl.n f89
+47 44       // 04f6: .inst.n 0x4447  @ add r7, r8
 // f89:
-00 D1        // 04f8: bne    f90
-4F 44        // 04fa: add    r7, r9
+00 D1       // 04f8: bne.n f90
+4F 44       // 04fa: .inst.n 0x444f  @ add r7, r9
 // f90:
-00 D3        // 04fc: bcc    f91
-57 44        // 04fe: add    r7, r10
+00 D3       // 04fc: bcc.n f91
+57 44       // 04fe: .inst.n 0x4457  @ add r7, r10
 // f91:
-00 D7        // 0500: bvc    f92
-5F 44        // 0502: add    r7, r11
+00 D7       // 0500: bvc.n f92
+5F 44       // 0502: .inst.n 0x445f  @ add r7, r11
 // f92:
-37 60        // 0504: str    r7, [r6, #0]
-04 36        // 0506: adds   r6, #4
-32 60        // 0508: str    r2, [r6, #0]
-04 36        // 050a: adds   r6, #4
-80 20        // 050c: movs   r0, #128
-00 02        // 050e: lsls   r0, r0, #8
-00 02        // 0510: lsls   r0, r0, #8
-00 02        // 0512: lsls   r0, r0, #8
-12 21        // 0514: movs   r1, #18
-09 02        // 0516: lsls   r1, r1, #8
-34 31        // 0518: adds   r1, #52
-09 02        // 051a: lsls   r1, r1, #8
-56 31        // 051c: adds   r1, #86
-09 02        // 051e: lsls   r1, r1, #8
-78 31        // 0520: adds   r1, #120
-00 25        // 0522: movs   r5, #0
-01 2D        // 0524: cmp    r5, #1
-5A 22        // 0526: movs   r2, #90
-00 25        // 0528: movs   r5, #0
-01 2D        // 052a: cmp    r5, #1
-88 42        // 052c: cmp    r0, r1
-67 46        // 052e: mov    r7, r12
-00 D5        // 0530: bpl    f93
-47 44        // 0532: add    r7, r8
+37 60       // 0504: str r7, [r6, #0]
+04 36       // 0506: .inst.n 0x3604  @ adds r6, #4
+32 60       // 0508: str r2, [r6, #0]
+04 36       // 050a: .inst.n 0x3604  @ adds r6, #4
+80 20       // 050c: movs r0, #128
+00 02       // 050e: lsls r0, r0, #8
+00 02       // 0510: lsls r0, r0, #8
+00 02       // 0512: lsls r0, r0, #8
+12 21       // 0514: movs r1, #18
+09 02       // 0516: lsls r1, r1, #8
+34 31       // 0518: .inst.n 0x3134  @ adds r1, #52
+09 02       // 051a: lsls r1, r1, #8
+56 31       // 051c: .inst.n 0x3156  @ adds r1, #86
+09 02       // 051e: lsls r1, r1, #8
+78 31       // 0520: .inst.n 0x3178  @ adds r1, #120
+00 25       // 0522: movs r5, #0
+01 2D       // 0524: cmp r5, #1
+5A 22       // 0526: movs r2, #90
+00 25       // 0528: movs r5, #0
+01 2D       // 052a: cmp r5, #1
+88 42       // 052c: cmp r0, r1
+67 46       // 052e: mov r7, r12
+00 D5       // 0530: bpl.n f93
+47 44       // 0532: .inst.n 0x4447  @ add r7, r8
 // f93:
-00 D1        // 0534: bne    f94
-4F 44        // 0536: add    r7, r9
+00 D1       // 0534: bne.n f94
+4F 44       // 0536: .inst.n 0x444f  @ add r7, r9
 // f94:
-00 D3        // 0538: bcc    f95
-57 44        // 053a: add    r7, r10
+00 D3       // 0538: bcc.n f95
+57 44       // 053a: .inst.n 0x4457  @ add r7, r10
 // f95:
-00 D7        // 053c: bvc    f96
-5F 44        // 053e: add    r7, r11
+00 D7       // 053c: bvc.n f96
+5F 44       // 053e: .inst.n 0x445f  @ add r7, r11
 // f96:
-37 60        // 0540: str    r7, [r6, #0]
-04 36        // 0542: adds   r6, #4
-32 60        // 0544: str    r2, [r6, #0]
-04 36        // 0546: adds   r6, #4
-00 20        // 0548: movs   r0, #0
-C0 43        // 054a: mvns   r0, r0
-00 21        // 054c: movs   r1, #0
-00 25        // 054e: movs   r5, #0
-01 2D        // 0550: cmp    r5, #1
-5A 22        // 0552: movs   r2, #90
-00 25        // 0554: movs   r5, #0
-01 2D        // 0556: cmp    r5, #1
-88 42        // 0558: cmp    r0, r1
-67 46        // 055a: mov    r7, r12
-00 D5        // 055c: bpl    f97
-47 44        // 055e: add    r7, r8
+37 60       // 0540: str r7, [r6, #0]
+04 36       // 0542: .inst.n 0x3604  @ adds r6, #4
+32 60       // 0544: str r2, [r6, #0]
+04 36       // 0546: .inst.n 0x3604  @ adds r6, #4
+00 20       // 0548: movs r0, #0
+C0 43       // 054a: mvns r0, r0
+00 21       // 054c: movs r1, #0
+00 25       // 054e: movs r5, #0
+01 2D       // 0550: cmp r5, #1
+5A 22       // 0552: movs r2, #90
+00 25       // 0554: movs r5, #0
+01 2D       // 0556: cmp r5, #1
+88 42       // 0558: cmp r0, r1
+67 46       // 055a: mov r7, r12
+00 D5       // 055c: bpl.n f97
+47 44       // 055e: .inst.n 0x4447  @ add r7, r8
 // f97:
-00 D1        // 0560: bne    f98
-4F 44        // 0562: add    r7, r9
+00 D1       // 0560: bne.n f98
+4F 44       // 0562: .inst.n 0x444f  @ add r7, r9
 // f98:
-00 D3        // 0564: bcc    f99
-57 44        // 0566: add    r7, r10
+00 D3       // 0564: bcc.n f99
+57 44       // 0566: .inst.n 0x4457  @ add r7, r10
 // f99:
-00 D7        // 0568: bvc    f100
-5F 44        // 056a: add    r7, r11
+00 D7       // 0568: bvc.n f100
+5F 44       // 056a: .inst.n 0x445f  @ add r7, r11
 // f100:
-37 60        // 056c: str    r7, [r6, #0]
-04 36        // 056e: adds   r6, #4
-32 60        // 0570: str    r2, [r6, #0]
-04 36        // 0572: adds   r6, #4
-00 20        // 0574: movs   r0, #0
-C0 43        // 0576: mvns   r0, r0
-01 21        // 0578: movs   r1, #1
-00 25        // 057a: movs   r5, #0
-01 2D        // 057c: cmp    r5, #1
-5A 22        // 057e: movs   r2, #90
-00 25        // 0580: movs   r5, #0
-01 2D        // 0582: cmp    r5, #1
-88 42        // 0584: cmp    r0, r1
-67 46        // 0586: mov    r7, r12
-00 D5        // 0588: bpl    f101
-47 44        // 058a: add    r7, r8
+37 60       // 056c: str r7, [r6, #0]
+04 36       // 056e: .inst.n 0x3604  @ adds r6, #4
+32 60       // 0570: str r2, [r6, #0]
+04 36       // 0572: .inst.n 0x3604  @ adds r6, #4
+00 20       // 0574: movs r0, #0
+C0 43       // 0576: mvns r0, r0
+01 21       // 0578: movs r1, #1
+00 25       // 057a: movs r5, #0
+01 2D       // 057c: cmp r5, #1
+5A 22       // 057e: movs r2, #90
+00 25       // 0580: movs r5, #0
+01 2D       // 0582: cmp r5, #1
+88 42       // 0584: cmp r0, r1
+67 46       // 0586: mov r7, r12
+00 D5       // 0588: bpl.n f101
+47 44       // 058a: .inst.n 0x4447  @ add r7, r8
 // f101:
-00 D1        // 058c: bne    f102
-4F 44        // 058e: add    r7, r9
+00 D1       // 058c: bne.n f102
+4F 44       // 058e: .inst.n 0x444f  @ add r7, r9
 // f102:
-00 D3        // 0590: bcc    f103
-57 44        // 0592: add    r7, r10
+00 D3       // 0590: bcc.n f103
+57 44       // 0592: .inst.n 0x4457  @ add r7, r10
 // f103:
-00 D7        // 0594: bvc    f104
-5F 44        // 0596: add    r7, r11
+00 D7       // 0594: bvc.n f104
+5F 44       // 0596: .inst.n 0x445f  @ add r7, r11
 // f104:
-37 60        // 0598: str    r7, [r6, #0]
-04 36        // 059a: adds   r6, #4
-32 60        // 059c: str    r2, [r6, #0]
-04 36        // 059e: adds   r6, #4
-00 20        // 05a0: movs   r0, #0
-C0 43        // 05a2: mvns   r0, r0
-7F 21        // 05a4: movs   r1, #127
-09 02        // 05a6: lsls   r1, r1, #8
-FF 31        // 05a8: adds   r1, #255
-09 02        // 05aa: lsls   r1, r1, #8
-FF 31        // 05ac: adds   r1, #255
-09 02        // 05ae: lsls   r1, r1, #8
-FF 31        // 05b0: adds   r1, #255
-00 25        // 05b2: movs   r5, #0
-01 2D        // 05b4: cmp    r5, #1
-5A 22        // 05b6: movs   r2, #90
-00 25        // 05b8: movs   r5, #0
-01 2D        // 05ba: cmp    r5, #1
-88 42        // 05bc: cmp    r0, r1
-67 46        // 05be: mov    r7, r12
-00 D5        // 05c0: bpl    f105
-47 44        // 05c2: add    r7, r8
+37 60       // 0598: str r7, [r6, #0]
+04 36       // 059a: .inst.n 0x3604  @ adds r6, #4
+32 60       // 059c: str r2, [r6, #0]
+04 36       // 059e: .inst.n 0x3604  @ adds r6, #4
+00 20       // 05a0: movs r0, #0
+C0 43       // 05a2: mvns r0, r0
+7F 21       // 05a4: movs r1, #127
+09 02       // 05a6: lsls r1, r1, #8
+FF 31       // 05a8: .inst.n 0x31ff  @ adds r1, #255
+09 02       // 05aa: lsls r1, r1, #8
+FF 31       // 05ac: .inst.n 0x31ff  @ adds r1, #255
+09 02       // 05ae: lsls r1, r1, #8
+FF 31       // 05b0: .inst.n 0x31ff  @ adds r1, #255
+00 25       // 05b2: movs r5, #0
+01 2D       // 05b4: cmp r5, #1
+5A 22       // 05b6: movs r2, #90
+00 25       // 05b8: movs r5, #0
+01 2D       // 05ba: cmp r5, #1
+88 42       // 05bc: cmp r0, r1
+67 46       // 05be: mov r7, r12
+00 D5       // 05c0: bpl.n f105
+47 44       // 05c2: .inst.n 0x4447  @ add r7, r8
 // f105:
-00 D1        // 05c4: bne    f106
-4F 44        // 05c6: add    r7, r9
+00 D1       // 05c4: bne.n f106
+4F 44       // 05c6: .inst.n 0x444f  @ add r7, r9
 // f106:
-00 D3        // 05c8: bcc    f107
-57 44        // 05ca: add    r7, r10
+00 D3       // 05c8: bcc.n f107
+57 44       // 05ca: .inst.n 0x4457  @ add r7, r10
 // f107:
-00 D7        // 05cc: bvc    f108
-5F 44        // 05ce: add    r7, r11
+00 D7       // 05cc: bvc.n f108
+5F 44       // 05ce: .inst.n 0x445f  @ add r7, r11
 // f108:
-37 60        // 05d0: str    r7, [r6, #0]
-04 36        // 05d2: adds   r6, #4
-32 60        // 05d4: str    r2, [r6, #0]
-04 36        // 05d6: adds   r6, #4
-00 20        // 05d8: movs   r0, #0
-C0 43        // 05da: mvns   r0, r0
-80 21        // 05dc: movs   r1, #128
-09 02        // 05de: lsls   r1, r1, #8
-09 02        // 05e0: lsls   r1, r1, #8
-09 02        // 05e2: lsls   r1, r1, #8
-00 25        // 05e4: movs   r5, #0
-01 2D        // 05e6: cmp    r5, #1
-5A 22        // 05e8: movs   r2, #90
-00 25        // 05ea: movs   r5, #0
-01 2D        // 05ec: cmp    r5, #1
-88 42        // 05ee: cmp    r0, r1
-67 46        // 05f0: mov    r7, r12
-00 D5        // 05f2: bpl    f109
-47 44        // 05f4: add    r7, r8
+37 60       // 05d0: str r7, [r6, #0]
+04 36       // 05d2: .inst.n 0x3604  @ adds r6, #4
+32 60       // 05d4: str r2, [r6, #0]
+04 36       // 05d6: .inst.n 0x3604  @ adds r6, #4
+00 20       // 05d8: movs r0, #0
+C0 43       // 05da: mvns r0, r0
+80 21       // 05dc: movs r1, #128
+09 02       // 05de: lsls r1, r1, #8
+09 02       // 05e0: lsls r1, r1, #8
+09 02       // 05e2: lsls r1, r1, #8
+00 25       // 05e4: movs r5, #0
+01 2D       // 05e6: cmp r5, #1
+5A 22       // 05e8: movs r2, #90
+00 25       // 05ea: movs r5, #0
+01 2D       // 05ec: cmp r5, #1
+88 42       // 05ee: cmp r0, r1
+67 46       // 05f0: mov r7, r12
+00 D5       // 05f2: bpl.n f109
+47 44       // 05f4: .inst.n 0x4447  @ add r7, r8
 // f109:
-00 D1        // 05f6: bne    f110
-4F 44        // 05f8: add    r7, r9
+00 D1       // 05f6: bne.n f110
+4F 44       // 05f8: .inst.n 0x444f  @ add r7, r9
 // f110:
-00 D3        // 05fa: bcc    f111
-57 44        // 05fc: add    r7, r10
+00 D3       // 05fa: bcc.n f111
+57 44       // 05fc: .inst.n 0x4457  @ add r7, r10
 // f111:
-00 D7        // 05fe: bvc    f112
-5F 44        // 0600: add    r7, r11
+00 D7       // 05fe: bvc.n f112
+5F 44       // 0600: .inst.n 0x445f  @ add r7, r11
 // f112:
-37 60        // 0602: str    r7, [r6, #0]
-04 36        // 0604: adds   r6, #4
-32 60        // 0606: str    r2, [r6, #0]
-04 36        // 0608: adds   r6, #4
-00 20        // 060a: movs   r0, #0
-C0 43        // 060c: mvns   r0, r0
-00 21        // 060e: movs   r1, #0
-C9 43        // 0610: mvns   r1, r1
-00 25        // 0612: movs   r5, #0
-01 2D        // 0614: cmp    r5, #1
-5A 22        // 0616: movs   r2, #90
-00 25        // 0618: movs   r5, #0
-01 2D        // 061a: cmp    r5, #1
-88 42        // 061c: cmp    r0, r1
-67 46        // 061e: mov    r7, r12
-00 D5        // 0620: bpl    f113
-47 44        // 0622: add    r7, r8
+37 60       // 0602: str r7, [r6, #0]
+04 36       // 0604: .inst.n 0x3604  @ adds r6, #4
+32 60       // 0606: str r2, [r6, #0]
+04 36       // 0608: .inst.n 0x3604  @ adds r6, #4
+00 20       // 060a: movs r0, #0
+C0 43       // 060c: mvns r0, r0
+00 21       // 060e: movs r1, #0
+C9 43       // 0610: mvns r1, r1
+00 25       // 0612: movs r5, #0
+01 2D       // 0614: cmp r5, #1
+5A 22       // 0616: movs r2, #90
+00 25       // 0618: movs r5, #0
+01 2D       // 061a: cmp r5, #1
+88 42       // 061c: cmp r0, r1
+67 46       // 061e: mov r7, r12
+00 D5       // 0620: bpl.n f113
+47 44       // 0622: .inst.n 0x4447  @ add r7, r8
 // f113:
-00 D1        // 0624: bne    f114
-4F 44        // 0626: add    r7, r9
+00 D1       // 0624: bne.n f114
+4F 44       // 0626: .inst.n 0x444f  @ add r7, r9
 // f114:
-00 D3        // 0628: bcc    f115
-57 44        // 062a: add    r7, r10
+00 D3       // 0628: bcc.n f115
+57 44       // 062a: .inst.n 0x4457  @ add r7, r10
 // f115:
-00 D7        // 062c: bvc    f116
-5F 44        // 062e: add    r7, r11
+00 D7       // 062c: bvc.n f116
+5F 44       // 062e: .inst.n 0x445f  @ add r7, r11
 // f116:
-37 60        // 0630: str    r7, [r6, #0]
-04 36        // 0632: adds   r6, #4
-32 60        // 0634: str    r2, [r6, #0]
-04 36        // 0636: adds   r6, #4
-00 20        // 0638: movs   r0, #0
-C0 43        // 063a: mvns   r0, r0
-12 21        // 063c: movs   r1, #18
-09 02        // 063e: lsls   r1, r1, #8
-34 31        // 0640: adds   r1, #52
-09 02        // 0642: lsls   r1, r1, #8
-56 31        // 0644: adds   r1, #86
-09 02        // 0646: lsls   r1, r1, #8
-78 31        // 0648: adds   r1, #120
-00 25        // 064a: movs   r5, #0
-01 2D        // 064c: cmp    r5, #1
-5A 22        // 064e: movs   r2, #90
-00 25        // 0650: movs   r5, #0
-01 2D        // 0652: cmp    r5, #1
-88 42        // 0654: cmp    r0, r1
-67 46        // 0656: mov    r7, r12
-00 D5        // 0658: bpl    f117
-47 44        // 065a: add    r7, r8
+37 60       // 0630: str r7, [r6, #0]
+04 36       // 0632: .inst.n 0x3604  @ adds r6, #4
+32 60       // 0634: str r2, [r6, #0]
+04 36       // 0636: .inst.n 0x3604  @ adds r6, #4
+00 20       // 0638: movs r0, #0
+C0 43       // 063a: mvns r0, r0
+12 21       // 063c: movs r1, #18
+09 02       // 063e: lsls r1, r1, #8
+34 31       // 0640: .inst.n 0x3134  @ adds r1, #52
+09 02       // 0642: lsls r1, r1, #8
+56 31       // 0644: .inst.n 0x3156  @ adds r1, #86
+09 02       // 0646: lsls r1, r1, #8
+78 31       // 0648: .inst.n 0x3178  @ adds r1, #120
+00 25       // 064a: movs r5, #0
+01 2D       // 064c: cmp r5, #1
+5A 22       // 064e: movs r2, #90
+00 25       // 0650: movs r5, #0
+01 2D       // 0652: cmp r5, #1
+88 42       // 0654: cmp r0, r1
+67 46       // 0656: mov r7, r12
+00 D5       // 0658: bpl.n f117
+47 44       // 065a: .inst.n 0x4447  @ add r7, r8
 // f117:
-00 D1        // 065c: bne    f118
-4F 44        // 065e: add    r7, r9
+00 D1       // 065c: bne.n f118
+4F 44       // 065e: .inst.n 0x444f  @ add r7, r9
 // f118:
-00 D3        // 0660: bcc    f119
-57 44        // 0662: add    r7, r10
+00 D3       // 0660: bcc.n f119
+57 44       // 0662: .inst.n 0x4457  @ add r7, r10
 // f119:
-00 D7        // 0664: bvc    f120
-5F 44        // 0666: add    r7, r11
+00 D7       // 0664: bvc.n f120
+5F 44       // 0666: .inst.n 0x445f  @ add r7, r11
 // f120:
-37 60        // 0668: str    r7, [r6, #0]
-04 36        // 066a: adds   r6, #4
-32 60        // 066c: str    r2, [r6, #0]
-04 36        // 066e: adds   r6, #4
-12 20        // 0670: movs   r0, #18
-00 02        // 0672: lsls   r0, r0, #8
-34 30        // 0674: adds   r0, #52
-00 02        // 0676: lsls   r0, r0, #8
-56 30        // 0678: adds   r0, #86
-00 02        // 067a: lsls   r0, r0, #8
-78 30        // 067c: adds   r0, #120
-00 21        // 067e: movs   r1, #0
-00 25        // 0680: movs   r5, #0
-01 2D        // 0682: cmp    r5, #1
-5A 22        // 0684: movs   r2, #90
-00 25        // 0686: movs   r5, #0
-01 2D        // 0688: cmp    r5, #1
-88 42        // 068a: cmp    r0, r1
-67 46        // 068c: mov    r7, r12
-00 D5        // 068e: bpl    f121
-47 44        // 0690: add    r7, r8
+37 60       // 0668: str r7, [r6, #0]
+04 36       // 066a: .inst.n 0x3604  @ adds r6, #4
+32 60       // 066c: str r2, [r6, #0]
+04 36       // 066e: .inst.n 0x3604  @ adds r6, #4
+12 20       // 0670: movs r0, #18
+00 02       // 0672: lsls r0, r0, #8
+34 30       // 0674: .inst.n 0x3034  @ adds r0, #52
+00 02       // 0676: lsls r0, r0, #8
+56 30       // 0678: .inst.n 0x3056  @ adds r0, #86
+00 02       // 067a: lsls r0, r0, #8
+78 30       // 067c: .inst.n 0x3078  @ adds r0, #120
+00 21       // 067e: movs r1, #0
+00 25       // 0680: movs r5, #0
+01 2D       // 0682: cmp r5, #1
+5A 22       // 0684: movs r2, #90
+00 25       // 0686: movs r5, #0
+01 2D       // 0688: cmp r5, #1
+88 42       // 068a: cmp r0, r1
+67 46       // 068c: mov r7, r12
+00 D5       // 068e: bpl.n f121
+47 44       // 0690: .inst.n 0x4447  @ add r7, r8
 // f121:
-00 D1        // 0692: bne    f122
-4F 44        // 0694: add    r7, r9
+00 D1       // 0692: bne.n f122
+4F 44       // 0694: .inst.n 0x444f  @ add r7, r9
 // f122:
-00 D3        // 0696: bcc    f123
-57 44        // 0698: add    r7, r10
+00 D3       // 0696: bcc.n f123
+57 44       // 0698: .inst.n 0x4457  @ add r7, r10
 // f123:
-00 D7        // 069a: bvc    f124
-5F 44        // 069c: add    r7, r11
+00 D7       // 069a: bvc.n f124
+5F 44       // 069c: .inst.n 0x445f  @ add r7, r11
 // f124:
-37 60        // 069e: str    r7, [r6, #0]
-04 36        // 06a0: adds   r6, #4
-32 60        // 06a2: str    r2, [r6, #0]
-04 36        // 06a4: adds   r6, #4
-12 20        // 06a6: movs   r0, #18
-00 02        // 06a8: lsls   r0, r0, #8
-34 30        // 06aa: adds   r0, #52
-00 02        // 06ac: lsls   r0, r0, #8
-56 30        // 06ae: adds   r0, #86
-00 02        // 06b0: lsls   r0, r0, #8
-78 30        // 06b2: adds   r0, #120
-01 21        // 06b4: movs   r1, #1
-00 25        // 06b6: movs   r5, #0
-01 2D        // 06b8: cmp    r5, #1
-5A 22        // 06ba: movs   r2, #90
-00 25        // 06bc: movs   r5, #0
-01 2D        // 06be: cmp    r5, #1
-88 42        // 06c0: cmp    r0, r1
-67 46        // 06c2: mov    r7, r12
-00 D5        // 06c4: bpl    f125
-47 44        // 06c6: add    r7, r8
+37 60       // 069e: str r7, [r6, #0]
+04 36       // 06a0: .inst.n 0x3604  @ adds r6, #4
+32 60       // 06a2: str r2, [r6, #0]
+04 36       // 06a4: .inst.n 0x3604  @ adds r6, #4
+12 20       // 06a6: movs r0, #18
+00 02       // 06a8: lsls r0, r0, #8
+34 30       // 06aa: .inst.n 0x3034  @ adds r0, #52
+00 02       // 06ac: lsls r0, r0, #8
+56 30       // 06ae: .inst.n 0x3056  @ adds r0, #86
+00 02       // 06b0: lsls r0, r0, #8
+78 30       // 06b2: .inst.n 0x3078  @ adds r0, #120
+01 21       // 06b4: movs r1, #1
+00 25       // 06b6: movs r5, #0
+01 2D       // 06b8: cmp r5, #1
+5A 22       // 06ba: movs r2, #90
+00 25       // 06bc: movs r5, #0
+01 2D       // 06be: cmp r5, #1
+88 42       // 06c0: cmp r0, r1
+67 46       // 06c2: mov r7, r12
+00 D5       // 06c4: bpl.n f125
+47 44       // 06c6: .inst.n 0x4447  @ add r7, r8
 // f125:
-00 D1        // 06c8: bne    f126
-4F 44        // 06ca: add    r7, r9
+00 D1       // 06c8: bne.n f126
+4F 44       // 06ca: .inst.n 0x444f  @ add r7, r9
 // f126:
-00 D3        // 06cc: bcc    f127
-57 44        // 06ce: add    r7, r10
+00 D3       // 06cc: bcc.n f127
+57 44       // 06ce: .inst.n 0x4457  @ add r7, r10
 // f127:
-00 D7        // 06d0: bvc    f128
-5F 44        // 06d2: add    r7, r11
+00 D7       // 06d0: bvc.n f128
+5F 44       // 06d2: .inst.n 0x445f  @ add r7, r11
 // f128:
-37 60        // 06d4: str    r7, [r6, #0]
-04 36        // 06d6: adds   r6, #4
-32 60        // 06d8: str    r2, [r6, #0]
-04 36        // 06da: adds   r6, #4
-12 20        // 06dc: movs   r0, #18
-00 02        // 06de: lsls   r0, r0, #8
-34 30        // 06e0: adds   r0, #52
-00 02        // 06e2: lsls   r0, r0, #8
-56 30        // 06e4: adds   r0, #86
-00 02        // 06e6: lsls   r0, r0, #8
-78 30        // 06e8: adds   r0, #120
-7F 21        // 06ea: movs   r1, #127
-09 02        // 06ec: lsls   r1, r1, #8
-FF 31        // 06ee: adds   r1, #255
-09 02        // 06f0: lsls   r1, r1, #8
-FF 31        // 06f2: adds   r1, #255
-09 02        // 06f4: lsls   r1, r1, #8
-FF 31        // 06f6: adds   r1, #255
-00 25        // 06f8: movs   r5, #0
-01 2D        // 06fa: cmp    r5, #1
-5A 22        // 06fc: movs   r2, #90
-00 25        // 06fe: movs   r5, #0
-01 2D        // 0700: cmp    r5, #1
-88 42        // 0702: cmp    r0, r1
-67 46        // 0704: mov    r7, r12
-00 D5        // 0706: bpl    f129
-47 44        // 0708: add    r7, r8
+37 60       // 06d4: str r7, [r6, #0]
+04 36       // 06d6: .inst.n 0x3604  @ adds r6, #4
+32 60       // 06d8: str r2, [r6, #0]
+04 36       // 06da: .inst.n 0x3604  @ adds r6, #4
+12 20       // 06dc: movs r0, #18
+00 02       // 06de: lsls r0, r0, #8
+34 30       // 06e0: .inst.n 0x3034  @ adds r0, #52
+00 02       // 06e2: lsls r0, r0, #8
+56 30       // 06e4: .inst.n 0x3056  @ adds r0, #86
+00 02       // 06e6: lsls r0, r0, #8
+78 30       // 06e8: .inst.n 0x3078  @ adds r0, #120
+7F 21       // 06ea: movs r1, #127
+09 02       // 06ec: lsls r1, r1, #8
+FF 31       // 06ee: .inst.n 0x31ff  @ adds r1, #255
+09 02       // 06f0: lsls r1, r1, #8
+FF 31       // 06f2: .inst.n 0x31ff  @ adds r1, #255
+09 02       // 06f4: lsls r1, r1, #8
+FF 31       // 06f6: .inst.n 0x31ff  @ adds r1, #255
+00 25       // 06f8: movs r5, #0
+01 2D       // 06fa: cmp r5, #1
+5A 22       // 06fc: movs r2, #90
+00 25       // 06fe: movs r5, #0
+01 2D       // 0700: cmp r5, #1
+88 42       // 0702: cmp r0, r1
+67 46       // 0704: mov r7, r12
+00 D5       // 0706: bpl.n f129
+47 44       // 0708: .inst.n 0x4447  @ add r7, r8
 // f129:
-00 D1        // 070a: bne    f130
-4F 44        // 070c: add    r7, r9
+00 D1       // 070a: bne.n f130
+4F 44       // 070c: .inst.n 0x444f  @ add r7, r9
 // f130:
-00 D3        // 070e: bcc    f131
-57 44        // 0710: add    r7, r10
+00 D3       // 070e: bcc.n f131
+57 44       // 0710: .inst.n 0x4457  @ add r7, r10
 // f131:
-00 D7        // 0712: bvc    f132
-5F 44        // 0714: add    r7, r11
+00 D7       // 0712: bvc.n f132
+5F 44       // 0714: .inst.n 0x445f  @ add r7, r11
 // f132:
-37 60        // 0716: str    r7, [r6, #0]
-04 36        // 0718: adds   r6, #4
-32 60        // 071a: str    r2, [r6, #0]
-04 36        // 071c: adds   r6, #4
-12 20        // 071e: movs   r0, #18
-00 02        // 0720: lsls   r0, r0, #8
-34 30        // 0722: adds   r0, #52
-00 02        // 0724: lsls   r0, r0, #8
-56 30        // 0726: adds   r0, #86
-00 02        // 0728: lsls   r0, r0, #8
-78 30        // 072a: adds   r0, #120
-80 21        // 072c: movs   r1, #128
-09 02        // 072e: lsls   r1, r1, #8
-09 02        // 0730: lsls   r1, r1, #8
-09 02        // 0732: lsls   r1, r1, #8
-00 25        // 0734: movs   r5, #0
-01 2D        // 0736: cmp    r5, #1
-5A 22        // 0738: movs   r2, #90
-00 25        // 073a: movs   r5, #0
-01 2D        // 073c: cmp    r5, #1
-88 42        // 073e: cmp    r0, r1
-67 46        // 0740: mov    r7, r12
-00 D5        // 0742: bpl    f133
-47 44        // 0744: add    r7, r8
+37 60       // 0716: str r7, [r6, #0]
+04 36       // 0718: .inst.n 0x3604  @ adds r6, #4
+32 60       // 071a: str r2, [r6, #0]
+04 36       // 071c: .inst.n 0x3604  @ adds r6, #4
+12 20       // 071e: movs r0, #18
+00 02       // 0720: lsls r0, r0, #8
+34 30       // 0722: .inst.n 0x3034  @ adds r0, #52
+00 02       // 0724: lsls r0, r0, #8
+56 30       // 0726: .inst.n 0x3056  @ adds r0, #86
+00 02       // 0728: lsls r0, r0, #8
+78 30       // 072a: .inst.n 0x3078  @ adds r0, #120
+80 21       // 072c: movs r1, #128
+09 02       // 072e: lsls r1, r1, #8
+09 02       // 0730: lsls r1, r1, #8
+09 02       // 0732: lsls r1, r1, #8
+00 25       // 0734: movs r5, #0
+01 2D       // 0736: cmp r5, #1
+5A 22       // 0738: movs r2, #90
+00 25       // 073a: movs r5, #0
+01 2D       // 073c: cmp r5, #1
+88 42       // 073e: cmp r0, r1
+67 46       // 0740: mov r7, r12
+00 D5       // 0742: bpl.n f133
+47 44       // 0744: .inst.n 0x4447  @ add r7, r8
 // f133:
-00 D1        // 0746: bne    f134
-4F 44        // 0748: add    r7, r9
+00 D1       // 0746: bne.n f134
+4F 44       // 0748: .inst.n 0x444f  @ add r7, r9
 // f134:
-00 D3        // 074a: bcc    f135
-57 44        // 074c: add    r7, r10
+00 D3       // 074a: bcc.n f135
+57 44       // 074c: .inst.n 0x4457  @ add r7, r10
 // f135:
-00 D7        // 074e: bvc    f136
-5F 44        // 0750: add    r7, r11
+00 D7       // 074e: bvc.n f136
+5F 44       // 0750: .inst.n 0x445f  @ add r7, r11
 // f136:
-37 60        // 0752: str    r7, [r6, #0]
-04 36        // 0754: adds   r6, #4
-32 60        // 0756: str    r2, [r6, #0]
-04 36        // 0758: adds   r6, #4
-12 20        // 075a: movs   r0, #18
-00 02        // 075c: lsls   r0, r0, #8
-34 30        // 075e: adds   r0, #52
-00 02        // 0760: lsls   r0, r0, #8
-56 30        // 0762: adds   r0, #86
-00 02        // 0764: lsls   r0, r0, #8
-78 30        // 0766: adds   r0, #120
-00 21        // 0768: movs   r1, #0
-C9 43        // 076a: mvns   r1, r1
-00 25        // 076c: movs   r5, #0
-01 2D        // 076e: cmp    r5, #1
-5A 22        // 0770: movs   r2, #90
-00 25        // 0772: movs   r5, #0
-01 2D        // 0774: cmp    r5, #1
-88 42        // 0776: cmp    r0, r1
-67 46        // 0778: mov    r7, r12
-00 D5        // 077a: bpl    f137
-47 44        // 077c: add    r7, r8
+37 60       // 0752: str r7, [r6, #0]
+04 36       // 0754: .inst.n 0x3604  @ adds r6, #4
+32 60       // 0756: str r2, [r6, #0]
+04 36       // 0758: .inst.n 0x3604  @ adds r6, #4
+12 20       // 075a: movs r0, #18
+00 02       // 075c: lsls r0, r0, #8
+34 30       // 075e: .inst.n 0x3034  @ adds r0, #52
+00 02       // 0760: lsls r0, r0, #8
+56 30       // 0762: .inst.n 0x3056  @ adds r0, #86
+00 02       // 0764: lsls r0, r0, #8
+78 30       // 0766: .inst.n 0x3078  @ adds r0, #120
+00 21       // 0768: movs r1, #0
+C9 43       // 076a: mvns r1, r1
+00 25       // 076c: movs r5, #0
+01 2D       // 076e: cmp r5, #1
+5A 22       // 0770: movs r2, #90
+00 25       // 0772: movs r5, #0
+01 2D       // 0774: cmp r5, #1
+88 42       // 0776: cmp r0, r1
+67 46       // 0778: mov r7, r12
+00 D5       // 077a: bpl.n f137
+47 44       // 077c: .inst.n 0x4447  @ add r7, r8
 // f137:
-00 D1        // 077e: bne    f138
-4F 44        // 0780: add    r7, r9
+00 D1       // 077e: bne.n f138
+4F 44       // 0780: .inst.n 0x444f  @ add r7, r9
 // f138:
-00 D3        // 0782: bcc    f139
-57 44        // 0784: add    r7, r10
+00 D3       // 0782: bcc.n f139
+57 44       // 0784: .inst.n 0x4457  @ add r7, r10
 // f139:
-00 D7        // 0786: bvc    f140
-5F 44        // 0788: add    r7, r11
+00 D7       // 0786: bvc.n f140
+5F 44       // 0788: .inst.n 0x445f  @ add r7, r11
 // f140:
-37 60        // 078a: str    r7, [r6, #0]
-04 36        // 078c: adds   r6, #4
-32 60        // 078e: str    r2, [r6, #0]
-04 36        // 0790: adds   r6, #4
-12 20        // 0792: movs   r0, #18
-00 02        // 0794: lsls   r0, r0, #8
-34 30        // 0796: adds   r0, #52
-00 02        // 0798: lsls   r0, r0, #8
-56 30        // 079a: adds   r0, #86
-00 02        // 079c: lsls   r0, r0, #8
-78 30        // 079e: adds   r0, #120
-12 21        // 07a0: movs   r1, #18
-09 02        // 07a2: lsls   r1, r1, #8
-34 31        // 07a4: adds   r1, #52
-09 02        // 07a6: lsls   r1, r1, #8
-56 31        // 07a8: adds   r1, #86
-09 02        // 07aa: lsls   r1, r1, #8
-78 31        // 07ac: adds   r1, #120
-00 25        // 07ae: movs   r5, #0
-01 2D        // 07b0: cmp    r5, #1
-5A 22        // 07b2: movs   r2, #90
-00 25        // 07b4: movs   r5, #0
-01 2D        // 07b6: cmp    r5, #1
-88 42        // 07b8: cmp    r0, r1
-67 46        // 07ba: mov    r7, r12
-00 D5        // 07bc: bpl    f141
-47 44        // 07be: add    r7, r8
+37 60       // 078a: str r7, [r6, #0]
+04 36       // 078c: .inst.n 0x3604  @ adds r6, #4
+32 60       // 078e: str r2, [r6, #0]
+04 36       // 0790: .inst.n 0x3604  @ adds r6, #4
+12 20       // 0792: movs r0, #18
+00 02       // 0794: lsls r0, r0, #8
+34 30       // 0796: .inst.n 0x3034  @ adds r0, #52
+00 02       // 0798: lsls r0, r0, #8
+56 30       // 079a: .inst.n 0x3056  @ adds r0, #86
+00 02       // 079c: lsls r0, r0, #8
+78 30       // 079e: .inst.n 0x3078  @ adds r0, #120
+12 21       // 07a0: movs r1, #18
+09 02       // 07a2: lsls r1, r1, #8
+34 31       // 07a4: .inst.n 0x3134  @ adds r1, #52
+09 02       // 07a6: lsls r1, r1, #8
+56 31       // 07a8: .inst.n 0x3156  @ adds r1, #86
+09 02       // 07aa: lsls r1, r1, #8
+78 31       // 07ac: .inst.n 0x3178  @ adds r1, #120
+00 25       // 07ae: movs r5, #0
+01 2D       // 07b0: cmp r5, #1
+5A 22       // 07b2: movs r2, #90
+00 25       // 07b4: movs r5, #0
+01 2D       // 07b6: cmp r5, #1
+88 42       // 07b8: cmp r0, r1
+67 46       // 07ba: mov r7, r12
+00 D5       // 07bc: bpl.n f141
+47 44       // 07be: .inst.n 0x4447  @ add r7, r8
 // f141:
-00 D1        // 07c0: bne    f142
-4F 44        // 07c2: add    r7, r9
+00 D1       // 07c0: bne.n f142
+4F 44       // 07c2: .inst.n 0x444f  @ add r7, r9
 // f142:
-00 D3        // 07c4: bcc    f143
-57 44        // 07c6: add    r7, r10
+00 D3       // 07c4: bcc.n f143
+57 44       // 07c6: .inst.n 0x4457  @ add r7, r10
 // f143:
-00 D7        // 07c8: bvc    f144
-5F 44        // 07ca: add    r7, r11
+00 D7       // 07c8: bvc.n f144
+5F 44       // 07ca: .inst.n 0x445f  @ add r7, r11
 // f144:
-37 60        // 07cc: str    r7, [r6, #0]
-04 36        // 07ce: adds   r6, #4
-32 60        // 07d0: str    r2, [r6, #0]
-04 36        // 07d2: adds   r6, #4
-00 DE        // 07d4: udf    #0          @ halt
+37 60       // 07cc: str r7, [r6, #0]
+04 36       // 07ce: .inst.n 0x3604  @ adds r6, #4
+32 60       // 07d0: str r2, [r6, #0]
+04 36       // 07d2: .inst.n 0x3604  @ adds r6, #4
+00 DE       // 07d4: udf #0  @ halt
