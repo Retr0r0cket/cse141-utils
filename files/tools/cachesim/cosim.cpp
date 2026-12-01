@@ -1,0 +1,8 @@
+#include "cosim.h"
+static Cfg C;static int P,OV=2,fbp=0;static Sim*S=0,*Q=0;static int qc=-1,qa,qw;static long res;static long nacc=0,nw=0;
+static void init(){const char*e=getenv("CACHE");string s=e?e:"";map<string,int> m;stringstream ss(s);string t;while(getline(ss,t,',')){auto i=t.find('=');m[t.substr(0,i)]=atoi(t.c_str()+i+1);}
+ auto g=[&](const char*k,int d){return m.count(k)?m[k]:d;};C.uni=g("uni",0);C.i={g("is",4),g("iw",7),g("il",16),g("ir",0),g("ix",0)};C.d={g("ds",4),g("dw",4),g("dl",16),g("dr",0),g("dx",0)};C.fi=C.fd=g("f",0);C.clean=g("clean",0);C.evb=g("evb",0);C.cost=g("cost",0);C.scan1=g("scan",0);C.vic=g("vic",0);C.skew=g("skew",0);C.pair=g("pair",0);C.rnd=g("rnd",0);C.ldlat=g("ldlat",0);C.wt=g("wt",0);C.ports=0;C.nrucl=0;OV=g("ov",2);const char*p=getenv("PROF");string q=p?p:"mram";P=q=="mram"?0:q=="sdram"?1:2;S=new Sim(C,P,OV);S->rs=g("seed",1);}
+extern "C" int c_peek(int cyc,int a,int seq,int wr,int size,int data){if(!S)init();if(qc==cyc&&qa==a&&qw==wr)return res;delete Q;Q=new Sim(*S);qc=cyc;qa=a;qw=wr;uint32_t ua=a;uint32_t x=ua<0x20000000?ua:0x8000+(ua-0x20000000);if((ua<0x20000000&&ua>=0x8000)||x>=0xC000){res=0;return 0;}
+ Ev e{};e.k=wr?(size==2?2:3):(data?1:0);e.a=x;e.dt=0;vector<Ev> v{e};long now0=cyc;Q->now=now0;Q->e_dt=cyc-max(0L,(long)S->now);Q->rune(e);res=Q->now-now0;if(C.ldlat&&data&&!wr)res+=1;return res;}
+extern "C" void c_commit(int cyc){if(Q&&qc==cyc){delete S;S=Q;Q=0;qc=-1;nacc++;}}
+extern "C" void c_done(int cyc){if(!S)return;Sim f(*S);f.now=cyc;long t=f.finish();printf("CACHE flush %ld imiss %ld dmiss %ld acc %ld bits %d\n",t-cyc,S->im,S->dm,nacc,bits(C));}

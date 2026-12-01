@@ -1,0 +1,6 @@
+#include <stdint.h>
+#include <stddef.h>
+static uint32_t sd=2463534242u; static uint32_t rn(void){sd^=sd<<13;sd^=sd>>17;sd^=sd<<5;return sd;}
+volatile uint32_t out;
+#define NI __attribute__((noinline))
+static uint32_t a[1024];int main(void){uint32_t s=0;for(int i=0;i<2500;i++)s+=a[rn()&1023];out=s;return 0;}
