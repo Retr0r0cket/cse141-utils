@@ -46,7 +46,7 @@ From then on:
 | `tools/` | `testing/` (the program runner and `test_all.sh`, the program generator, the fuzzer, the golden model), `fpga/` (area, fmax, timing, score, the heavy-job lock, the Docker image), `diagram/` (its checks), `oneoff/` (made for one job) |
 | `testbench/` | `ahb_lite_tb` (AHB-Lite protocol checker around `program_tb`), `peripherals_tb` (bus, memory, bridge, LEDs, counter), and the unit testbenches `alu_tb`, `fetch_tb`, `decode_tb` |
 | `test_programs/` | `stress/` (generated, with expected outputs) and `custom/`. Not `submit/`: what's submitted is each week's own (`tools/oneoff/week6_generate_led_exact.py` still writes week 6's `ledExact` there when run) |
-| `docs/` | `testing.md`, `tools.md`: how all of the above works |
+| `docs/` | `testing.md`, `tools.md`: how all of the above works. `hard_block_timing.md`: every hard block's timing, as `tools/fpga/fmax.py` uses it. `missing_cell_data.md`: which cells have no simulation model or no timing |
 
 The course's own files are never shared or touched: `justfile`, `scripts/`, `rtl/`, `program_tb`,
 `manager_tb`, `counter_apb_tb`, the workflows.
