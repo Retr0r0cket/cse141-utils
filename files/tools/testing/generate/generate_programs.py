@@ -2065,9 +2065,9 @@ def mul_stalls(p):
             + ['// Expected PC of each instruction the core runs, in order, and the halt last.']
             + [f'pc={pc:08x}' for pc in m.pcs])
     p.write('.led_on', [
-        '// LED 0 must come on (at any cycle): the program writes it with 1 only if every',
-        '// case took exactly its cycles (the CYC values in mulStalls.s, candidate 1\'s at zero',
-        '// waits). Checked only without waits (the AHB-Lite suite skips .led_on with waits).',
+        '// LED 0 must come on (at any cycle): the program writes it with 1 only if no case',
+        '// took fewer cycles than its CYC value in mulStalls.s (candidate 1\'s at zero waits).',
+        '// Waits only add cycles, so it holds on any memory. LED 1 (exactly CYC) isn\'t checked.',
         '0 1000000 0'])
 
 

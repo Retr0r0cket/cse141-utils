@@ -12,13 +12,20 @@
 // It can't be pinned by the .pcs: check-program drops bubbles and folds an
 // instruction held in execute into one line, so a .pcs is the same with any
 // timing. Instead, nothing here branches on the counts. Each case ORs
-// (cycles - expected) into r9, and at the end LED 0 is written with 1 if r9
-// is 0 and with 0 if not, and mulStalls.led_on asks for LED 0 to come on
-// (at any cycle). The .pcs (from the golden model) and .results.dmem (each
-// case's product, also the golden model's) don't depend on timing, so they
-// pass with any memory waits, and in the AHB-Lite suite, which checks .led_on
-// only without waits. (`just test-program ... +MEM_WAITS=N` reports .led_on
-// as failing: that's expected, the counts are for zero waits.)
+// (cycles - expected) into r9, and at the end one LED write reports two things:
+//
+//   LED 0: every case took at least its cycles (no OR'd difference is
+//          negative: r9's bit 31 is 0). Memory waits only add cycles, so this
+//          holds on any memory, and a missing stall still breaks it.
+//          mulStalls.led_on asks for LED 0, so it passes with waits too
+//          (week 10's slow memory, +MEM_WAITS).
+//   LED 1: every case took exactly its cycles (r9 is 0). Only true when
+//          memory never waits: check it by hand there (`just test-program
+//          custom/21_mulStalls` with MEM_PROFILE=none, build/sim/mulStalls.leds
+//          shows `write 00000003`).
+//
+// The .pcs (from the golden model) and .results.dmem (each case's product,
+// also the golden model's) don't depend on timing either.
 //
 // Each case is 8 bytes of SRAM from 0x20000000: the product (checked) and
 // the cycles it took (not checked; there to see which case is off).
@@ -67,10 +74,10 @@
 
 @00000000
 // Vector_Table:
-00 04 00 20  // .word 0x20000400
+00 40 00 20  // .word 0x20004000
 4D 00 00 00  // .word 0x0000004d
-8D 04 00 00  // .word 0x0000048d
-8D 04 00 00  // .word 0x0000048d
+95 04 00 00  // .word 0x00000495
+95 04 00 00  // .word 0x00000495
 00 00 00 00  // .word 0x00000000
 00 00 00 00  // .word 0x00000000
 00 00 00 00  // .word 0x00000000
@@ -78,14 +85,14 @@
 00 00 00 00  // .word 0x00000000
 00 00 00 00  // .word 0x00000000
 00 00 00 00  // .word 0x00000000
-8D 04 00 00  // .word 0x0000048d
+95 04 00 00  // .word 0x00000495
 00 00 00 00  // .word 0x00000000
 00 00 00 00  // .word 0x00000000
-8D 04 00 00  // .word 0x0000048d
-8D 04 00 00  // .word 0x0000048d
-8D 04 00 00  // .word 0x0000048d
-8D 04 00 00  // .word 0x0000048d
-8D 04 00 00  // .word 0x0000048d
+95 04 00 00  // .word 0x00000495
+95 04 00 00  // .word 0x00000495
+95 04 00 00  // .word 0x00000495
+95 04 00 00  // .word 0x00000495
+95 04 00 00  // .word 0x00000495
 // __program_start:
 09 48        // ldr   r0, [pc, #36]
 80 46        // mov   r8, r0
@@ -392,7 +399,7 @@ F1 DE BC 9A  // .word 0x9abcdef1
 71 46        // mov   r1, lr
 00 BF        // nop
 00 BF        // nop
-73 4A        // ldr   r2, [pc, #460]
+75 4A        // ldr   r2, [pc, #468]
 02 23        // movs  r3, #2
 00 BF        // nop
 00 BF        // nop
@@ -415,7 +422,7 @@ F1 DE BC 9A  // .word 0x9abcdef1
 71 46        // mov   r1, lr
 00 BF        // nop
 00 BF        // nop
-67 4A        // ldr   r2, [pc, #412]
+69 4A        // ldr   r2, [pc, #420]
 02 23        // movs  r3, #2
 00 BF        // nop
 00 BF        // nop
@@ -616,13 +623,17 @@ FC D1        // bne.n 3e6 <cases+0x35e>
 22 60        // str   r2, [r4, #0]
 08 34        // adds  r4, #8
 48 46        // mov   r0, r9
-00 21        // movs  r1, #0
+C1 0F        // lsrs  r1, r0, #31
+01 23        // movs  r3, #1
+59 40        // eors  r1, r3
+00 23        // movs  r3, #0
 40 42        // negs  r0, r0
-49 41        // adcs  r1, r1
+5B 41        // adcs  r3, r3
+5B 00        // lsls  r3, r3, #1
+19 43        // orrs  r1, r3
 02 4A        // ldr   r2, [pc, #8]
 11 60        // str   r1, [r2, #0]
 00 DE        // udf   #0
-00 00        // .short 0x0000
 80 01 00 10  // .word 0x10000180
 00 10 00 40  // .word 0x40001000
 // Default_Handler:

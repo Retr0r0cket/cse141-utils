@@ -1,7 +1,7 @@
 // A preemptive scheduler (menu option 01_scheduler).
 //
 // Approach: two tasks run in Thread mode, each on its own stack through
-// PSP, and the SysTick handler switches between them every 300 cycles.
+// PSP, and the SysTick handler switches between them every 20,000 cycles.
 // main builds each task's first context by hand on its stack, as if the
 // task had already been interrupted once: the eight words the hardware
 // stacks (r0-r3, r12, LR, the task's entry as the return address, xPSR
@@ -41,7 +41,7 @@
     .equ STACK0,    0x20000300      // the top of task 0's stack
     .equ STACK1,    0x20000200      // the top of task 1's stack
     .equ SYST_CSR,  0xE000E010      // RVR at +4, CVR at +8
-    .equ SLICE,     300             // cycles per time slice
+    .equ SLICE,     20000           // cycles per time slice: longer than a switch takes, even with slow memory (week 10)
 
     .text
     .global main
@@ -73,8 +73,9 @@ main:
     movs    r0, #3
     str     r0, [r2]                // ENABLE | TICKINT
 
-    // The first tick never comes back here. If it doesn't come, fail.
-    ldr     r1, =3000
+    // The first tick never comes back here. If it doesn't come, fail
+    // (after about 4 million cycles at the fastest, far past the first slice).
+    ldr     r1, =0x100000
 1:
     subs    r1, r1, #1
     bne     1b

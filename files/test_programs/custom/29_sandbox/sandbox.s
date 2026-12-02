@@ -5,7 +5,7 @@
 // out) and r1 = what it returned. The SVC handler starts the job in
 // Thread mode on its own stack, through PSP: it builds a hardware frame
 // there that "returns" to the job, with LR = job_exit, saves main's
-// r4-r11, starts SysTick as a 1000-cycle timeout, and returns with
+// r4-r11, starts SysTick as a 200,000-cycle timeout, and returns with
 // EXC_RETURN 0xFFFFFFFD. main's own frame (from the SVC) stays on MSP,
 // untouched, since the job never uses MSP.
 //
@@ -39,7 +39,7 @@
     .equ SAVED,     4               //   main's r4-r7, then r8-r11
     .equ JOB_STACK, 0x20000300      // the top of the jobs' stack (MSP's above)
     .equ SYST_CSR,  0xE000E010      // RVR at +4, CVR at +8
-    .equ TIMEOUT,   1000            // cycles a job may run
+    .equ TIMEOUT,   200000          // cycles a job may run: enough for slow memory (week 10)
 
     .equ RETURNED,  0
     .equ FAULTED,   1

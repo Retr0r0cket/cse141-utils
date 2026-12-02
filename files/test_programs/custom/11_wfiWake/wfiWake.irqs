@@ -3,4 +3,4 @@
 //    until its handler is in execute.
 // (Addresses from the ELF's symbols: tools/testing/generate/generate_programs.py custom rebuilds this file.)
 irq0 at pc 0x00000062 nth 4
-irq2 at pc 0x00000076 nth 2 delay 10 until pc 0x000000e4
+irq2 at pc 0x00000076 nth 2 delay 10 until pc 0x000000e6

@@ -12,13 +12,20 @@
 @ It can't be pinned by the .pcs: check-program drops bubbles and folds an
 @ instruction held in execute into one line, so a .pcs is the same with any
 @ timing. Instead, nothing here branches on the counts. Each case ORs
-@ (cycles - expected) into r9, and at the end LED 0 is written with 1 if r9
-@ is 0 and with 0 if not, and mulStalls.led_on asks for LED 0 to come on
-@ (at any cycle). The .pcs (from the golden model) and .results.dmem (each
-@ case's product, also the golden model's) don't depend on timing, so they
-@ pass with any memory waits, and in the AHB-Lite suite, which checks .led_on
-@ only without waits. (`just test-program ... +MEM_WAITS=N` reports .led_on
-@ as failing: that's expected, the counts are for zero waits.)
+@ (cycles - expected) into r9, and at the end one LED write reports two things:
+@
+@   LED 0: every case took at least its cycles (no OR'd difference is
+@          negative: r9's bit 31 is 0). Memory waits only add cycles, so this
+@          holds on any memory, and a missing stall still breaks it.
+@          mulStalls.led_on asks for LED 0, so it passes with waits too
+@          (week 10's slow memory, +MEM_WAITS).
+@   LED 1: every case took exactly its cycles (r9 is 0). Only true when
+@          memory never waits: check it by hand there (`just test-program
+@          custom/21_mulStalls` with MEM_PROFILE=none, build/sim/mulStalls.leds
+@          shows `write 00000003`).
+@
+@ The .pcs (from the golden model) and .results.dmem (each case's product,
+@ also the golden model's) don't depend on timing either.
 @
 @ Each case is 8 bytes of SRAM from 0x20000000: the product (checked) and
 @ the cycles it took (not checked; there to see which case is off).
@@ -353,12 +360,17 @@ cases:
     adds  r2, r3, r2
     end   CYC24, r2
 
-@ LED 0 on if every case took exactly its cycles: r1 = (r9 == 0), with no
-@ branch, so the PCs are the same whatever the counts.
+@ LED 0 if no case was short (r9's bit 31 clear), LED 1 if every case was
+@ exact (r9 == 0). No branch, so the PCs are the same whatever the counts.
     mov   r0, r9
-    movs  r1, #0
+    lsrs  r1, r0, #31       @ 1 if some case took fewer cycles than it should
+    movs  r3, #1
+    eors  r1, r3            @ LED 0: none did
+    movs  r3, #0
     rsbs  r0, r0, #0        @ C = 1 only if r9 was 0
-    adcs  r1, r1            @ r1 = C
+    adcs  r3, r3            @ r3 = C
+    lsls  r3, r3, #1        @ LED 1: every case exact
+    orrs  r1, r3
     ldr   r2, =0x40001000   @ the LEDs
     str   r1, [r2, #0]
     udf   #0                @ halt

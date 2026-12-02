@@ -1,10 +1,10 @@
 
 @00000000
 // Vector_Table:
-00 04 00 20  // .word 0x20000400
+00 40 00 20  // .word 0x20004000
 4D 00 00 00  // .word 0x0000004d
-21 01 00 00  // .word 0x00000121
-21 01 00 00  // .word 0x00000121
+2D 01 00 00  // .word 0x0000012d
+2D 01 00 00  // .word 0x0000012d
 00 00 00 00  // .word 0x00000000
 00 00 00 00  // .word 0x00000000
 00 00 00 00  // .word 0x00000000
@@ -12,16 +12,16 @@
 00 00 00 00  // .word 0x00000000
 00 00 00 00  // .word 0x00000000
 00 00 00 00  // .word 0x00000000
-ED 00 00 00  // .word 0x000000ed
+F1 00 00 00  // .word 0x000000f1
 00 00 00 00  // .word 0x00000000
 00 00 00 00  // .word 0x00000000
-21 01 00 00  // .word 0x00000121
-21 01 00 00  // .word 0x00000121
-21 01 00 00  // .word 0x00000121
-EF 00 00 00  // .word 0x000000ef
-21 01 00 00  // .word 0x00000121
+2D 01 00 00  // .word 0x0000012d
+2D 01 00 00  // .word 0x0000012d
+2D 01 00 00  // .word 0x0000012d
+F3 00 00 00  // .word 0x000000f3
+2D 01 00 00  // .word 0x0000012d
 // main:
-2C 4C        // ldr   r4, [pc, #176]
+2D 4C        // ldr   r4, [pc, #180]
 02 20        // movs  r0, #2
 E0 60        // str   r0, [r4, #12]
 02 22        // movs  r2, #2
@@ -46,19 +46,19 @@ C0 46        // nop
 49 1B        // subs  r1, r1, r5
 40 46        // mov   r0, r8
 09 1A        // subs  r1, r1, r0
-21 48        // ldr   r0, [pc, #132]
+22 48        // ldr   r0, [pc, #136]
 01 60        // str   r1, [r0, #0]
 72 B6        // cpsid i
 20 68        // ldr   r0, [r4, #0]
-14 30        // adds  r0, #20
+21 49        // ldr   r1, [pc, #132]
+40 18        // adds  r0, r0, r1
 A0 60        // str   r0, [r4, #8]
 03 20        // movs  r0, #3
 E0 60        // str   r0, [r4, #12]
 E0 68        // ldr   r0, [r4, #12]
 80 08        // lsrs  r0, r0, #2
-FC D3        // bcc.n 8e <main+0x42>
-00 E0        // b.n   98 <main+0x4c>
-C0 46        // nop
+FC D3        // bcc.n 90 <main+0x44>
+FF E7        // b.n   98 <main+0x4c>
 25 68        // ldr   r5, [r4, #0]
 00 35        // adds  r5, #0
 62 B6        // cpsie i
@@ -66,41 +66,43 @@ C0 46        // nop
 40 46        // mov   r0, r8
 7A 1B        // subs  r2, r7, r5
 12 1A        // subs  r2, r2, r0
-18 4B        // ldr   r3, [pc, #96]
+1A 4B        // ldr   r3, [pc, #104]
 1A 60        // str   r2, [r3, #0]
 89 1B        // subs  r1, r1, r6
 09 1A        // subs  r1, r1, r0
-17 4B        // ldr   r3, [pc, #92]
+19 4B        // ldr   r3, [pc, #100]
 19 60        // str   r1, [r3, #0]
 00 27        // movs  r7, #0
 23 68        // ldr   r3, [r4, #0]
-28 33        // adds  r3, #40
+15 48        // ldr   r0, [pc, #84]
+1B 18        // adds  r3, r3, r0
 A3 60        // str   r3, [r4, #8]
 03 20        // movs  r0, #3
 E0 60        // str   r0, [r4, #12]
 00 2F        // cmp   r7, #0
-FD D0        // beq.n be <main+0x72>
+FD D0        // beq.n c0 <main+0x74>
 03 3F        // subs  r7, #3
 FF 1A        // subs  r7, r7, r3
 01 3F        // subs  r7, #1
-11 48        // ldr   r0, [pc, #68]
+13 48        // ldr   r0, [pc, #76]
 07 60        // str   r7, [r0, #0]
-10 49        // ldr   r1, [pc, #64]
+12 49        // ldr   r1, [pc, #72]
 00 22        // movs  r2, #0
 88 58        // ldr   r0, [r1, r2]
 01 38        // subs  r0, #1
-64 28        // cmp   r0, #100
-04 D2        // bcs.n e2 <bad>
+11 4B        // ldr   r3, [pc, #68]
+98 42        // cmp   r0, r3
+04 D2        // bcs.n e6 <bad>
 04 32        // adds  r2, #4
 10 2A        // cmp   r2, #16
-F8 D1        // bne.n d0 <main+0x84>
-0D 48        // ldr   r0, [pc, #52]
-01 E0        // b.n   e6 <report>
+F7 D1        // bne.n d2 <main+0x86>
+0F 48        // ldr   r0, [pc, #60]
+01 E0        // b.n   ea <report>
 // bad:
-0D 48        // ldr   r0, [pc, #52]
+0F 48        // ldr   r0, [pc, #60]
 80 18        // adds  r0, r0, r2
 // report:
-0D 49        // ldr   r1, [pc, #52]
+0F 49        // ldr   r1, [pc, #60]
 08 60        // str   r0, [r1, #0]
 00 DE        // udf   #0
 // SVC_Handler:
@@ -117,9 +119,11 @@ E0 68        // ldr   r0, [r4, #12]
 00 00        // .short 0x0000
 00 20 00 40  // .word 0x40002000
 0C 00 00 20  // .word 0x2000000c
+20 4E 00 00  // .word 0x00004e20
 10 00 00 20  // .word 0x20000010
 08 00 00 20  // .word 0x20000008
 04 00 00 20  // .word 0x20000004
+FF FF 00 00  // .word 0x0000ffff
 0D 60 0D 60  // .word 0x600d600d
 04 00 D0 BA  // .word 0xbad00004
 00 00 00 20  // .word 0x20000000

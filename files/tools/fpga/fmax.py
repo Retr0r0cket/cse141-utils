@@ -38,6 +38,20 @@ source = open(FMAX).read().rsplit('\nmain()', 1)[0]
 fmax = {'__name__': 'fmax', '__file__': FMAX}
 exec(compile(source, FMAX, 'exec'), fmax)
 
+# Every hard block, timed (tools/fpga/hard_blocks.py): fmax.py's own fixes, then the blocks it lacks.
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import hard_blocks  # noqa: E402
+import threading  # noqa: E402
+_course_fix, _cells, _floors = fmax['fix_delays'], {}, threading.local()
+
+
+def _fix_delays(edges, setup, celltype):
+    edges, _floors.found = hard_blocks.fix(edges, setup, celltype, _cells, _course_fix)
+    return edges
+
+
+fmax['fix_delays'] = _fix_delays
+
 
 def default_jobs():
     """A nextpnr run per core, but no more than memory holds holds (0.5 GB each, 4 GB left for
@@ -104,6 +118,18 @@ def synthesize(build):
         tee -o stat.txt stat
         write_json fmax_top.json
     '''], 'yosys.out', build)
+    changed, refused = hard_blocks.normalize(os.path.join(build, 'fmax_top.json'))
+    if refused:
+        sys.exit('These blocks can\'t be timed (python3 tools/fpga/hard_blocks.py says why): '
+                 + ', '.join(f'{n} {t}' for t, n in sorted(refused.items())))
+    filled = sum(n for what, n in changed.items() if 'default' in what)
+    for what, n in sorted(changed.items()):
+        if 'default' not in what:
+            print(f'  netlist: {n} x {what}', flush=True)
+    if filled:
+        print(f'  netlist: {filled} parameters yosys left out filled in with their defaults', flush=True)
+    _cells.clear()
+    _cells.update(hard_blocks.cell_info(os.path.join(build, 'fmax_top.json')))
 
 
 def place_and_route(build, seed, netlist):
@@ -117,6 +143,9 @@ def place_and_route(build, seed, netlist):
     if result.returncode:
         raise RuntimeError(f'nextpnr failed for seed {seed}: see {build}/nextpnr_seed{seed}.log')
     needs = fmax['predict'](os.path.join(build, f'seed{seed}.sdf'), netlist)
+    for block, (ns, why) in getattr(_floors, 'found', {}).items():   # paths inside a block
+        if ns > needs.get(block, (0,))[0]:
+            needs[block] = (ns, why)
     return max(p for p, _ in needs.values()), seed, needs
 
 

@@ -1,7 +1,7 @@
 
 @00000000
 // Vector_Table:
-00 04 00 20  // .word 0x20000400
+00 40 00 20  // .word 0x20004000
 4D 00 00 00  // .word 0x0000004d
 C5 01 00 00  // .word 0x000001c5
 29 01 00 00  // .word 0x00000129
@@ -195,7 +195,7 @@ C9 00 00 00  // .word 0x000000c9
 00 00 00 01  // .word 0x01000000
 10 00 00 20  // .word 0x20000010
 10 E0 00 E0  // .word 0xe000e010
-E7 03 00 00  // .word 0x000003e7
+3F 0D 03 00  // .word 0x00030d3f
 FD FF FF FF  // .word 0xfffffffd
 24 00 00 20  // .word 0x20000024
 F9 FF FF FF  // .word 0xfffffff9

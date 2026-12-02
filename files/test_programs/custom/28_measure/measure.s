@@ -34,8 +34,14 @@
 // Each measuring sequence starts word aligned, as the calibration does,
 // so fetch sees the same thing in both. (On this core, the cycle-exact
 // trace agrees with every result.) The program checks that each
-// time is a plausible number of cycles (1 to 100) and stores 0x600D600D
-// at 0x2000_0000 if so, otherwise 0xBAD0nnnn, nnnn telling which.
+// time is a plausible number of cycles (1 to 65,535: with slow memory, as on
+// week 10's profiles, an exception's stacking alone can take hundreds) and
+// stores 0x600D600D at 0x2000_0000 if so, otherwise 0xBAD0nnnn, nnnn telling
+// which. The times themselves are only cycle-exact when memory never waits.
+//
+// COMPARE is set 20,000 cycles ahead each time. The counter matches on
+// COUNT == COMPARE, so a nearer COMPARE could pass before the write that
+// enables it lands on a slow memory, and then never match.
 
     .syntax unified
     .thumb
@@ -91,8 +97,9 @@ main:
     // CPSIE I delay and exception return: IRQ1 pending under PRIMASK
     cpsid   i
     ldr     r0, [r4]
-    adds    r0, #20
-    str     r0, [r4, #8]            // COMPARE: soon
+    ldr     r1, =20000
+    adds    r0, r0, r1
+    str     r0, [r4, #8]            // COMPARE: well after ENABLE lands
     movs    r0, #3
     str     r0, [r4, #0xC]          // ENABLE (and clear MATCH)
 3:
@@ -119,7 +126,8 @@ main:
     // Interrupt latency: COMPARE ahead of COUNT, then wait
     movs    r7, #0
     ldr     r3, [r4]
-    adds    r3, #40                 // COMPARE (kept in r3: stacked, restored)
+    ldr     r0, =20000
+    adds    r3, r3, r0              // COMPARE (kept in r3: stacked, restored)
     str     r3, [r4, #8]
     movs    r0, #3
     str     r0, [r4, #0xC]          // ENABLE (and clear MATCH)
@@ -138,7 +146,8 @@ main:
 6:
     ldr     r0, [r1, r2]
     subs    r0, #1
-    cmp     r0, #100
+    ldr     r3, =65535
+    cmp     r0, r3
     bhs     bad
     adds    r2, #4
     cmp     r2, #16

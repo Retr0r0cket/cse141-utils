@@ -15,6 +15,11 @@
 @      before the return (ARM AN321, 4.9) and the line doesn't take it
 @      again.
 @
+@ Every wait is generous, so a slow memory (week 10's profiles, random waits) can't make a
+@ handler run twice or a timeout come first: SysTick's reload and the counter's COMPARE are
+@ 20,000 cycles away, longer than any handler takes to turn its source off, and each loop
+@ waits up to 65,536 times around.
+@
 @ Each handler sets its bit in a flag word (0x20000004: IRQ0 1, IRQ2 2,
 @ SysTick 4, IRQ1 8) and counts its runs (0x20000008, 0x0c, 0x10, 0x14).
 @ Main sets a bit in r7 for each loop that saw its flag before its
@@ -37,7 +42,7 @@
     movs  r7, #0            @ the loops that woke
 
 @ 1. WFI until IRQ0
-    movs  r6, #200
+    ldr   r6, =65536
 loop1:
 wfi_irq0:
     wfi
@@ -53,7 +58,7 @@ done1:
 
 @ 2. SEV, then WFE until IRQ2
     sev
-    movs  r6, #200
+    ldr   r6, =65536
 loop2:
 wfe_irq2:
     wfe
@@ -69,12 +74,12 @@ done2:
 
 @ 3. WFI until SysTick
     ldr   r3, =0xe000e010   @ SYST_CSR, then RVR at +4, CVR at +8
-    movs  r0, #255          @ long enough that the handler turns SysTick off
-    str   r0, [r3, #4]      @ RVR = 255: before the next tick, even with slow memory
+    ldr   r0, =19999        @ long enough that the handler turns SysTick off
+    str   r0, [r3, #4]      @ RVR: the next tick is 20,000 cycles on, even with slow memory
     str   r0, [r3, #8]      @ any write clears CVR
     movs  r0, #3
     str   r0, [r3, #0]      @ ENABLE, TICKINT
-    movs  r6, #200
+    ldr   r6, =65536
 loop3:
     wfi
     yield
@@ -91,11 +96,12 @@ done3:
 @ 4. WFE until the counter's IRQ1
     ldr   r3, =0x40002000   @ COUNT, then COMPARE at +8, STATUS at +0xc
     ldr   r0, [r3, #0]
-    adds  r0, #60
-    str   r0, [r3, #8]      @ COMPARE = COUNT + 60
+    ldr   r1, =20000
+    adds  r0, r0, r1
+    str   r0, [r3, #8]      @ COMPARE = COUNT + 20,000: after ENABLE is written, even with slow memory
     movs  r0, #1
     str   r0, [r3, #12]     @ STATUS.ENABLE
-    movs  r6, #200
+    ldr   r6, =65536
 loop4:
     wfe
     ldr   r0, [r4, #4]
