@@ -40,6 +40,8 @@ From then on:
 
 ## What's shared
 
+These are the paths in `shared-paths` (`141-utils-mgr.sh paths` lists them):
+
 | Path | What |
 |---|---|
 | `student.just` | The recipes (the course's `justfile` imports it): `test-all`, `testing`, `fpga`, `diagram`, `utils`, each taking a command |
@@ -71,7 +73,18 @@ The course's own files are never shared or touched: `justfile`, `scripts/`, `rtl
 141-utils-mgr.sh adopt   [--force] [--no-hook] [REPO]   install after the fact: copy nothing in
 141-utils-mgr.sh push    [--force] [--no-remote] [REPO] copy REPO's committed changes back here
 141-utils-mgr.sh status  [REPO]                         what differs, file by file
+141-utils-mgr.sh share   PATH...                        share these files or folders too
+141-utils-mgr.sh unshare PATH...                        stop picking up new files there
+141-utils-mgr.sh paths                                  what's shared (shared-paths)
 ```
+
+**Adding a path.** What's shared is listed in `shared-paths`, a file or folder a line. From a project
+repo, `./141-utils-mgr.sh share docs/new_notes.md tools/newtool` adds them, commits `shared-paths`
+here, and pushes that repo's committed copies up at once. From then on its hook shares changes there
+like any others. The course's own files (`justfile`, `scripts/`, `rtl/`, `startup/`, `c/`, its testbenches,
+workflows) and `test_programs/submit/` can't be shared. `unshare` takes a path out of the list, so new
+files there aren't picked up; files already in `files/` stay shared until you delete them there, and
+deleting one there deletes it from each repo that hasn't changed it, on its next install.
 
 REPO defaults to the repo you're in. What each repo last synced is kept in
 `REPO/.git/cse141-utils/lock`, a sha256 and a path per file. That's how `install` tells a file

@@ -5,6 +5,9 @@
 #   141-utils-mgr.sh adopt   [--force] [--no-hook] [REPO]   install after the fact: copy nothing in
 #   141-utils-mgr.sh push    [--force] [--no-remote] [REPO] copy REPO's committed changes back here
 #   141-utils-mgr.sh status  [REPO]                         what differs, file by file
+#   141-utils-mgr.sh share   PATH...                        share these files or folders too
+#   141-utils-mgr.sh unshare PATH...                        stop picking up new files there
+#   141-utils-mgr.sh paths                                  what's shared (shared-paths)
 #
 # REPO is a project repo (default: the one you're in). files/ here mirrors a project's layout:
 # files/tools/score.py is tools/score.py there. A project keeps its own committed copies, so
@@ -32,12 +35,17 @@
 # both, and push leaves it alone.) What's already recorded is kept, unless --force.
 #
 # push takes REPO's files as of its last commit (not uncommitted edits): every shared file it
-# changed, and new files where shared files live (tools/, test_programs/custom and stress/,
-# testbench/*_tb.sv, docs/testing.md, tools.md, hard_block_timing.md and missing_cell_data.md,
-# student.just). test_programs/submit/ is
-# each week's own, so it's never shared. It commits them
+# changed, and new files where shared files live: the paths in shared-paths (this repo's root),
+# files or folders, one a line. testbench/ shares only *_tb.sv that aren't the course's. The
+# course's own files (justfile, scripts/, rtl/, its testbenches, workflows) and test_programs/submit/
+# (each week's own) can't be shared. It commits them
 # here, and pushes this repo unless --no-remote or `git config cse141-utils.autopush false`.
 # A file changed both here and in REPO since they last synced is left alone, unless --force.
+#
+# share adds paths to shared-paths, commits that here, then pushes the current repo, so the files
+# there go up at once (if they're committed). unshare only takes paths out of the list: files
+# already in files/ stay shared, and deleting one from files/ deletes it from every repo that
+# hasn't changed it, on its next install.
 #
 # What was last synced is kept per repo, in REPO/.git/cse141-utils/lock (sha256 and path).
 
@@ -51,10 +59,12 @@ FILES=$UTILS/files
 # The course's own testbenches: never shared, never touched
 COURSE_FILES='testbench/program_tb.sv testbench/manager_tb.sv testbench/counter_apb_tb.sv'
 
-usage() { sed -n '2,7p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
+usage() { sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
 
 cmd=${1:-}; [ -n "$cmd" ] || usage; shift
 force=0 hook=1 remote=1 quiet=0 repo=
+paths=()
+SHARED=$UTILS/shared-paths
 while [ $# -gt 0 ]; do
   case "$1" in
     --force)     force=1 ;;
@@ -62,7 +72,7 @@ while [ $# -gt 0 ]; do
     --no-remote) remote=0 ;;
     --hook)      quiet=1 ;;   # run by the post-commit hook: say only what it did
     -*)          usage ;;
-    *)           repo=$1 ;;
+    *)           case "$cmd" in share|unshare) paths+=("$1") ;; *) repo=$1 ;; esac ;;
   esac
   shift
 done
@@ -102,11 +112,24 @@ shared_here() {
      ! -path '*/__pycache__/*' | sed 's|^\./||' | sort)
 }
 
+# The shared paths: shared-paths, without comments and blank lines
+shared_paths() { grep -v -e '^[[:space:]]*#' -e '^[[:space:]]*$' "$SHARED"; }
+
+# Paths that can never be shared: the course's own, and each week's submission
+forbidden() {
+  case "$1" in
+    justfile|scripts|scripts/*|rtl|rtl/*|startup|startup/*|c|c/*|.github|.github/*|test_programs/submit|test_programs/submit/*|\
+    test_programs|testbench|141-utils-mgr.sh|README.md|REPORT.md|.git|.git/*) return 0 ;;
+  esac
+  case " $COURSE_FILES " in *" $1 "*) return 0 ;; esac
+  return 1
+}
+
 # Files in REPO's last commit that are shared, or would be if they were new
 shareable_there() {
-  git -C "$repo" ls-tree -r --name-only HEAD -- student.just tools test_programs/custom \
-      test_programs/stress testbench docs/testing.md docs/tools.md \
-      docs/hard_block_timing.md docs/missing_cell_data.md 2>/dev/null |
+  local list=()
+  while read -r p; do list+=("$p"); done < <(shared_paths)
+  git -C "$repo" ls-tree -r --name-only HEAD -- "${list[@]}" 2>/dev/null |
     grep -v -e '/__pycache__/' -e '\.DS_Store$' |
     while read -r p; do
       case "$p" in
@@ -283,13 +306,45 @@ do_push() {
   git -C "$UTILS" commit -q -m "Sync ${#changed[@]} file(s) from $name $sha" \
       -m "$(printf '%s\n' "${changed[@]}" | sed 's|^files/||')" -- "${changed[@]}"
   echo "cse141-utils: ${#changed[@]} shared file(s) from $name committed to $UTILS"
+  push_remote
+  return "$((conflicts > 0))"
+}
+
+# Push this repo, unless --no-remote or autopush is off. In the background, so a slow or missing
+# network never holds up a commit.
+push_remote() {
   if [ "$remote" = 1 ] && [ "$(git -C "$repo" config cse141-utils.autopush || echo true)" != false ] &&
      [ -n "$(git -C "$UTILS" remote)" ]; then
-    # In the background, so a slow or missing network never holds up a commit
     ( git -C "$UTILS" push -q > "$gitdir/cse141-utils/push.log" 2>&1 ||
       echo "cse141-utils: push failed (see $gitdir/cse141-utils/push.log)" >&2 ) &
   fi
-  return "$((conflicts > 0))"
+}
+
+# share/unshare: edit shared-paths and commit it here
+edit_paths() {
+  local p kind=$1 changed=0 done=(); shift
+  [ $# -gt 0 ] || usage
+  for p in "$@"; do
+    p=${p#./}; p=${p%/}
+    case "$p" in /*|*..*|'') echo "not a path inside the repo: $p" >&2; exit 2 ;; esac
+    if [ "$kind" = share ]; then
+      if forbidden "$p"; then echo "can't share $p: it's the course's, a week's own, or too broad" >&2; exit 2; fi
+      if shared_paths | grep -qxF "$p"; then say "already shared: $p"; continue; fi
+      if [ -z "$(git -C "$repo" ls-files -- "$p")" ] && [ ! -e "$repo/$p" ]; then
+        echo "note: $p isn't in $(basename "$repo") yet (it's shared once something there is committed)" >&2
+      fi
+      printf '%s\n' "$p" >> "$SHARED"; say "shared: $p"
+    else
+      if ! shared_paths | grep -qxF "$p"; then say "not in shared-paths: $p"; continue; fi
+      grep -vxF "$p" "$SHARED" > "$SHARED.new" && mv "$SHARED.new" "$SHARED"
+      say "unshared: $p (what's already in files/$p stays shared: delete it there to stop that)"
+    fi
+    changed=1; done+=("$p")
+  done
+  [ "$changed" = 1 ] || return 0
+  git -C "$UTILS" commit -q -m "$( [ "$kind" = share ] && echo Share || echo Unshare ) ${done[*]}" -- shared-paths
+  if [ "$kind" = share ]; then do_push || true; fi
+  push_remote
 }
 
 do_status() {
@@ -318,5 +373,8 @@ case "$cmd" in
   adopt)        do_adopt ;;
   push)         do_push ;;
   status)       do_status ;;
+  share)        edit_paths share ${paths[@]+"${paths[@]}"} ;;
+  unshare)      edit_paths unshare ${paths[@]+"${paths[@]}"} ;;
+  paths)        shared_paths ;;
   *)            usage ;;
 esac

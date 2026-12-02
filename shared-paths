@@ -1,0 +1,11 @@
+# What 141-utils-mgr.sh shares: files or folders, one a line, relative to a project repo's root.
+# Edit with `141-utils-mgr.sh share PATH` / `unshare PATH` (they commit this file), or by hand.
+student.just
+tools
+test_programs/custom
+test_programs/stress
+testbench
+docs/testing.md
+docs/tools.md
+docs/hard_block_timing.md
+docs/missing_cell_data.md
